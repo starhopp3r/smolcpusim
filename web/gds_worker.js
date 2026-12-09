@@ -7,6 +7,7 @@
 // MARK: - Imports & Globals
 import brotliInit, { DecompressStream, BrotliStreamResultCode } from '../vendor/brotli_dec_wasm.js';
 import { WASI, File, PreopenDirectory, Fd, ConsoleStdout } from '../vendor/browser_wasi_shim.js';
+import { QspiPmod } from './qspi_pmod.js';
 
 let instance;
 let logBuffer = "";
@@ -72,6 +73,22 @@ async function fetchWithProgress(url, label = "GDS") {
 }
 
 let clkNetId = -1;
+let rstNNetId = -1;
+let enaNetId = -1;
+let uiInIds = new Array(8).fill(-1);
+let uoOutIds = new Array(8).fill(-1);
+let uioInIds = new Array(8).fill(-1);
+let uioOutIds = new Array(8).fill(-1);
+let uioOeIds = new Array(8).fill(-1);
+let hasUioPins = false;
+
+let qspiPmod = null;
+let pendingQspiConfig = null;
+let simCycleCount = 0;
+let qspiRamAPage = 0;
+let qspiRamBPage = 0;
+let lastDrivenUioIn = -1;
+
 let simRunning = false;
 let simSpeed = 0;
 let autoClock = false;
@@ -111,9 +128,73 @@ function getWireNames() {
     return labeled;
 }
 
+function resolveCircuitWires(wireNames) {
+    clkNetId = -1;
+    rstNNetId = -1;
+    enaNetId = -1;
+    uiInIds = new Array(8).fill(-1);
+    uoOutIds = new Array(8).fill(-1);
+    uioInIds = new Array(8).fill(-1);
+    uioOutIds = new Array(8).fill(-1);
+    uioOeIds = new Array(8).fill(-1);
+
+    const uiFallback = new Array(8).fill(-1);
+    const uoFallback = new Array(8).fill(-1);
+    const uioFallback = new Array(8).fill(-1);
+
+    for (const w of wireNames) {
+        const name = w.name;
+        if (/^clk$/i.test(name)) {
+            clkNetId = w.id;
+        } else if (/^rst_?n$/i.test(name)) {
+            rstNNetId = w.id;
+        } else if (/^ena$/i.test(name)) {
+            enaNetId = w.id;
+        } else {
+            let m;
+            if ((m = name.match(/^ui_in\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uiInIds[idx] = w.id;
+            } else if ((m = name.match(/^uo_out\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uoOutIds[idx] = w.id;
+            } else if ((m = name.match(/^uio_in\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uioInIds[idx] = w.id;
+            } else if ((m = name.match(/^uio_out\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uioOutIds[idx] = w.id;
+            } else if ((m = name.match(/^uio_oe\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uioOeIds[idx] = w.id;
+            } else if ((m = name.match(/^ui\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uiFallback[idx] = w.id;
+            } else if ((m = name.match(/^uo\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uoFallback[idx] = w.id;
+            } else if ((m = name.match(/^uio\[(\d+)\]$/i))) {
+                const idx = parseInt(m[1], 10);
+                if (idx >= 0 && idx < 8) uioFallback[idx] = w.id;
+            }
+        }
+    }
+
+    for (let i = 0; i < 8; i++) {
+        if (uiInIds[i] === -1) uiInIds[i] = uiFallback[i];
+        if (uoOutIds[i] === -1) uoOutIds[i] = uoFallback[i];
+        if (uioInIds[i] === -1) uioInIds[i] = uioFallback[i];
+        if (uioOutIds[i] === -1) uioOutIds[i] = uioFallback[i];
+    }
+
+    hasUioPins = uioOutIds.some(id => id !== -1) || uioInIds.some(id => id !== -1);
+}
+
 // MARK: - GDS Processing
 async function runGdsTask(gdsUrl, pdk, options = {}) {
     logBuffer = "";
+    qspiPmod = null;
+    pendingQspiConfig = null;
     const { returnGeometry = true } = options;
     
     const targetUrl = options.filename || gdsUrl;
@@ -239,14 +320,37 @@ async function runGdsTask(gdsUrl, pdk, options = {}) {
         }
 
         const wireNames = getWireNames();
-        clkNetId = -1;
+        resolveCircuitWires(wireNames);
+        qspiPmod = new QspiPmod();
+        qspiPmod.enabled = false;
+        simCycleCount = 0;
+        qspiRamAPage = 0;
+        qspiRamBPage = 0;
+        lastDrivenUioIn = -1;
         lastClkVal = 0;
         pendingVgaTick = false;
-        wireNames.forEach(w => {
-            if (/^clk$/i.test(w.name)) clkNetId = w.id;
-        });
+
+        if (pendingQspiConfig) {
+            if (typeof pendingQspiConfig.enabled === 'boolean') {
+                qspiPmod.enabled = pendingQspiConfig.enabled;
+            }
+            if (pendingQspiConfig.csCut) {
+                qspiPmod.setCsCut(pendingQspiConfig.csCut);
+            }
+            if (typeof pendingQspiConfig.ramAPage === 'number') {
+                qspiRamAPage = pendingQspiConfig.ramAPage;
+            }
+            if (typeof pendingQspiConfig.ramBPage === 'number') {
+                qspiRamBPage = pendingQspiConfig.ramBPage;
+            }
+            pendingQspiConfig = null;
+            if (syncQspiPmod()) {
+                settleCircuit();
+            }
+        }
 
         postMessage({ type: 'done', stats, file: gdsUrl, pdk, wireNames }, transferables);
+        postQspiUpdate();
 
     } catch (err) {
         postMessage({ type: 'error', file: gdsUrl, message: err.message });
@@ -259,16 +363,36 @@ onmessage = function(e) {
         runGdsTask(e.data.gdsUrl, e.data.pdk, e.data.options || {});
     } else if (e.data.type === 'call') {
         const { name, args, returnArrays } = e.data;
-        const fn = instance.exports[name];
+        const fn = instance?.exports?.[name];
         if (!fn) {
             postMessage({ type: 'error', message: `WASM function not found: ${name}` });
             return;
         }
         const result = fn(...(args || []));
 
+        if (name === 'wasm_circuit_set_input' && args && args[0] === clkNetId) {
+            if (checkClockEdge()) {
+                simCycleCount++;
+                pendingVgaTick = true;
+            }
+        }
+
+        if (instance.exports.wasm_circuit_is_settled && instance.exports.wasm_circuit_is_settled()) {
+            if (pendingVgaTick) {
+                if (instance.exports.wasm_vga_tick) instance.exports.wasm_vga_tick(1);
+                pendingVgaTick = false;
+            }
+            if (syncQspiPmod()) {
+                settleCircuit();
+            }
+        }
+
         const payload = { type: 'callResult', name, result };
         if (instance.exports.wasm_circuit_is_settled) {
             payload.isSettled = !!instance.exports.wasm_circuit_is_settled();
+        }
+        if (qspiPmod) {
+            payload.qspi = buildQspiPayload();
         }
         const transferables = [];        
         if (returnArrays) {
@@ -304,6 +428,68 @@ onmessage = function(e) {
                 sendSimUpdate(true); // Final sync when stopping
             }
         }
+    } else if (e.data.type === 'qspi_config') {
+        if (qspiPmod) {
+            if (typeof e.data.enabled === 'boolean') {
+                qspiPmod.enabled = e.data.enabled;
+                lastDrivenUioIn = -1;
+            }
+            if (e.data.csCut) {
+                qspiPmod.setCsCut(e.data.csCut);
+            }
+            if (typeof e.data.ramAPage === 'number') {
+                qspiRamAPage = e.data.ramAPage;
+            }
+            if (typeof e.data.ramBPage === 'number') {
+                qspiRamBPage = e.data.ramBPage;
+            }
+            if (syncQspiPmod()) {
+                settleCircuit();
+            }
+            postQspiUpdate();
+            sendSimUpdate(true);
+        } else {
+            pendingQspiConfig = { ...(pendingQspiConfig || {}), ...e.data };
+        }
+    } else if (e.data.type === 'qspi_load_flash') {
+        if (qspiPmod) {
+            const bytes = e.data.bytes instanceof Uint8Array ? e.data.bytes : new Uint8Array(e.data.bytes || []);
+            qspiPmod.loadFlash(bytes);
+            if (e.data.resetCpu !== false) {
+                performCleanReset({ clearRam: !!e.data.clearRam });
+            } else if (e.data.clearRam) {
+                qspiPmod.clearRam('both');
+            }
+            sendSimUpdate(true);
+        }
+    } else if (e.data.type === 'qspi_reset_cpu') {
+        performCleanReset({ clearRam: !!e.data.clearRam });
+        sendSimUpdate(true);
+    } else if (e.data.type === 'qspi_write_ram') {
+        if (qspiPmod) {
+            qspiPmod.writeRam(e.data.device, e.data.addr, e.data.value);
+            postQspiUpdate();
+        }
+    } else if (e.data.type === 'qspi_clear_ram') {
+        if (qspiPmod) {
+            qspiPmod.clearRam(e.data.device || 'both');
+            postQspiUpdate();
+        }
+    } else if (e.data.type === 'qspi_clear_log') {
+        if (qspiPmod) {
+            qspiPmod.txLog = [];
+            postQspiUpdate();
+        }
+    } else if (e.data.type === 'qspi_step_cycles') {
+        const cycles = Math.max(1, Math.min(10000, Number(e.data.cycles) || 1));
+        for (let i = 0; i < cycles; i++) {
+            stepOneClockCycle();
+        }
+        sendSimUpdate(true);
+    } else if (e.data.type === 'qspi_step_instruction') {
+        const maxCycles = Math.max(1, Number(e.data.maxCycles) || 250);
+        stepOneInstruction(maxCycles);
+        sendSimUpdate(true);
     } else if (e.data.type === 'ack_request') {
         postMessage({ type: 'ack_response' });
     }
@@ -326,6 +512,214 @@ function getNetValue(netId) {
     if (netId === -1 || !instance?.exports?.wasm_wireData_ptr) return 0;
     const wireData = new Uint8Array(instance.exports.memory.buffer, instance.exports.wasm_wireData_ptr(), instance.exports.wasm_wireData_size());
     return wireData[netId] & 1;
+}
+
+function readBus(ids) {
+    if (!instance?.exports?.wasm_wireData_ptr) return 0;
+    const ptr = instance.exports.wasm_wireData_ptr();
+    const size = instance.exports.wasm_wireData_size();
+    const wireData = new Uint8Array(instance.exports.memory.buffer, ptr, size);
+    let val = 0;
+    for (let i = 0; i < 8; i++) {
+        const id = ids[i];
+        if (id !== -1 && id < size && (wireData[id] & 1)) {
+            val |= (1 << i);
+        }
+    }
+    return val;
+}
+
+function setWire(id, val) {
+    if (id === -1 || !instance?.exports?.wasm_circuit_set_input) return;
+    instance.exports.wasm_circuit_set_input(id, val ? 1 : 0);
+}
+
+function settleCircuit(maxWaves = 200) {
+    if (!instance?.exports?.wasm_circuit_is_settled || !instance?.exports?.wasm_circuit_run_wave) return;
+    let waves = 0;
+    while (!instance.exports.wasm_circuit_is_settled() && waves < maxWaves) {
+        instance.exports.wasm_circuit_run_wave();
+        waves++;
+    }
+}
+
+function syncQspiPmod() {
+    if (!qspiPmod || !qspiPmod.enabled || !hasUioPins || !instance?.exports?.wasm_wireData_ptr) {
+        return false;
+    }
+    const uioOut = readBus(uioOutIds);
+    const uioOe = readBus(uioOeIds);
+    const res = qspiPmod.observe(uioOut, uioOe, simCycleCount);
+    const nextUioIn = res.uioIn & 0xFF;
+    const driveMask = (res.driveMask ?? 0) & 0xFF;
+
+    let changed = false;
+    const ptr = instance.exports.wasm_wireData_ptr();
+    const size = instance.exports.wasm_wireData_size();
+    const wireData = new Uint8Array(instance.exports.memory.buffer, ptr, size);
+
+    for (let i = 0; i < 8; i++) {
+        const id = uioInIds[i];
+        if (id === -1 || id >= size) continue;
+        const isChipInput = ((uioOe >> i) & 1) === 0;
+        const isDriven = ((driveMask >> i) & 1) !== 0;
+        const bitVal = (nextUioIn >> i) & 1;
+        const prevDrivenBit = lastDrivenUioIn === -1 ? -1 : ((lastDrivenUioIn >> i) & 1);
+
+        if (isChipInput || isDriven || bitVal !== prevDrivenBit) {
+            const curVal = wireData[id] & 1;
+            if (curVal !== bitVal) {
+                instance.exports.wasm_circuit_set_input(id, bitVal);
+                changed = true;
+            }
+        }
+    }
+    lastDrivenUioIn = nextUioIn;
+    return changed;
+}
+
+function performCleanReset({ clearRam = false } = {}) {
+    if (!instance?.exports?.wasm_circuit_set_input) return;
+
+    setWire(enaNetId, 1);
+    for (let i = 0; i < 8; i++) {
+        setWire(uioInIds[i], 0);
+    }
+    lastDrivenUioIn = 0;
+    setWire(rstNNetId, 0);
+    settleCircuit();
+
+    for (let c = 0; c < 4; c++) {
+        setWire(clkNetId, 0);
+        settleCircuit();
+        setWire(clkNetId, 1);
+        settleCircuit();
+    }
+
+    setWire(clkNetId, 0);
+    settleCircuit();
+    setWire(rstNNetId, 1);
+    settleCircuit();
+
+    simCycleCount = 0;
+    lastClkVal = 0;
+    pendingVgaTick = false;
+
+    if (qspiPmod) {
+        qspiPmod.resetBusState();
+        if (clearRam) {
+            qspiPmod.clearRam('both');
+        }
+        lastDrivenUioIn = -1;
+        if (syncQspiPmod()) {
+            settleCircuit();
+        }
+    }
+}
+
+function stepOneClockCycle() {
+    if (clkNetId === -1 || !instance?.exports?.wasm_circuit_set_input) return;
+    settleCircuit();
+    if (syncQspiPmod()) settleCircuit();
+
+    if (getNetValue(clkNetId) !== 0) {
+        setWire(clkNetId, 0);
+        settleCircuit();
+        if (syncQspiPmod()) settleCircuit();
+    }
+    lastClkVal = 0;
+
+    // Rising edge (0 -> 1)
+    setWire(clkNetId, 1);
+    if (checkClockEdge()) {
+        simCycleCount++;
+        pendingVgaTick = true;
+    }
+    settleCircuit();
+    if (pendingVgaTick) {
+        if (instance.exports.wasm_vga_tick) instance.exports.wasm_vga_tick(1);
+        pendingVgaTick = false;
+    }
+    if (syncQspiPmod()) settleCircuit();
+
+    // Falling edge (1 -> 0)
+    setWire(clkNetId, 0);
+    checkClockEdge();
+    settleCircuit();
+    if (syncQspiPmod()) settleCircuit();
+}
+
+function stepOneInstruction(maxCycles = 250) {
+    if (!qspiPmod || !qspiPmod.enabled || clkNetId === -1) {
+        stepOneClockCycle();
+        return;
+    }
+
+    const startFlashReads = qspiPmod.stats.flashReads;
+    let fetched = false;
+    let sawFlashHigh = false;
+    let sawRamActive = false;
+    let cyclesSinceFetch = 0;
+    let idleAfterFetch = 0;
+
+    for (let c = 0; c < maxCycles; c++) {
+        stepOneClockCycle();
+
+        const uioOut = readBus(uioOutIds);
+        const flashCsHigh = (uioOut & 0x01) !== 0;
+        const ramCsLow = ((uioOut & 0x40) === 0) || ((uioOut & 0x80) === 0);
+
+        if (!fetched) {
+            if (qspiPmod.stats.flashReads > startFlashReads) {
+                fetched = true;
+                cyclesSinceFetch = 0;
+                idleAfterFetch = 0;
+                if (flashCsHigh) {
+                    sawFlashHigh = true;
+                }
+            }
+        } else {
+            cyclesSinceFetch++;
+            if (!sawFlashHigh) {
+                if (flashCsHigh) {
+                    sawFlashHigh = true;
+                    idleAfterFetch = 0;
+                } else if (cyclesSinceFetch >= 2) {
+                    // FLASH_CS_N stayed low past the 1-cycle release window:
+                    // paired continuation (MOV/LDI/OUT already retired on falling edge 48).
+                    break;
+                }
+            } else if (ramCsLow) {
+                sawRamActive = true;
+                idleAfterFetch = 0;
+            } else if (sawRamActive) {
+                idleAfterFetch++;
+                if (!flashCsHigh || idleAfterFetch >= 2) break;
+            } else {
+                if (!flashCsHigh) break;
+                idleAfterFetch++;
+                if (idleAfterFetch >= 4) break;
+            }
+        }
+    }
+}
+
+function buildQspiPayload() {
+    if (!qspiPmod) return null;
+    const snap = qspiPmod.getSnapshot({ ramAPage: qspiRamAPage, ramBPage: qspiRamBPage });
+    return {
+        ...snap,
+        simCycleCount,
+        uoOut: readBus(uoOutIds),
+        uiIn: readBus(uiInIds),
+        ramAPage: qspiRamAPage,
+        ramBPage: qspiRamBPage
+    };
+}
+
+function postQspiUpdate() {
+    if (!qspiPmod) return;
+    postMessage({ type: 'qspiUpdate', qspi: buildQspiPayload() });
 }
 
 function checkClockEdge() {
@@ -366,6 +760,10 @@ function sendSimUpdate(forceWireData = false) {
             transferables.push(data.buffer);
         }
         payload.vga = vga;
+    }
+
+    if (qspiPmod) {
+        payload.qspi = buildQspiPayload();
     }
     
     postMessage(payload, transferables);
@@ -409,7 +807,11 @@ function simLoop() {
     lastSimLoopTime = now;
 
     let didWork = false;
-    while (iterCount > 0 && performance.now() < timeLimit) {
+    let loopChecks = 0;
+    while (iterCount > 0) {
+        if ((loopChecks & 63) === 0 && performance.now() >= timeLimit) break;
+        loopChecks++;
+
         let isSettled = instance.exports.wasm_circuit_is_settled();
         
         if (!isSettled) {
@@ -419,23 +821,37 @@ function simLoop() {
                     if (instance.exports.wasm_vga_tick) instance.exports.wasm_vga_tick(1);
                     pendingVgaTick = false;
                 }
-            }
-            didWork = true;
-            iterCount--;
-        } else if (autoClock && clkNetId !== -1) {
-            const val = getNetValue(clkNetId);
-            instance.exports.wasm_circuit_set_input(clkNetId, val ? 0 : 1);
-            if (checkClockEdge()) pendingVgaTick = true;
-            
-            // If it settled instantly (no logic depth or no feedback)
-            if (instance.exports.wasm_circuit_is_settled() && pendingVgaTick) {
-                if (instance.exports.wasm_vga_tick) instance.exports.wasm_vga_tick(1);
-                pendingVgaTick = false;
+                syncQspiPmod();
             }
             didWork = true;
             iterCount--;
         } else {
-            break; // Settled and no edge to trigger
+            if (syncQspiPmod()) {
+                didWork = true;
+                iterCount--;
+                continue;
+            }
+            if (autoClock && clkNetId !== -1) {
+                const val = getNetValue(clkNetId);
+                instance.exports.wasm_circuit_set_input(clkNetId, val ? 0 : 1);
+                if (checkClockEdge()) {
+                    simCycleCount++;
+                    pendingVgaTick = true;
+                }
+                
+                // If it settled instantly (no logic depth or no feedback)
+                if (instance.exports.wasm_circuit_is_settled()) {
+                    if (pendingVgaTick) {
+                        if (instance.exports.wasm_vga_tick) instance.exports.wasm_vga_tick(1);
+                        pendingVgaTick = false;
+                    }
+                    syncQspiPmod();
+                }
+                didWork = true;
+                iterCount--;
+            } else {
+                break; // Settled and no edge to trigger
+            }
         }
     }
     

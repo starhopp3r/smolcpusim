@@ -1,6 +1,7 @@
 import { LAYER_CONFIG } from './circuit_viewer.js';
 import { makeDraggable } from './draggable.js';
 import { createStore } from './store.js';
+import { initQspiAndAsmUI } from './qspi_ui.js';
 
 /**
  * UI Glue Logic - Keeps the Viewer class pure but maintains functionality
@@ -38,9 +39,9 @@ export function initViewerUI(viewer) {
         updatePanel(btnId, panelId, defaultVisible);
     };
 
-    togglePanel('toggleUiBtn', 'ui', true);
     togglePanel('toggleMonitorBtn', 'circuitMonitor', true);
-    togglePanel('toggleVgaBtn', 'vgaMonitor', false); // Hide VGA by default
+    togglePanel('toggleQspiBtn', 'qspiPanel', false); // Hide QSPI Pmod by default
+    togglePanel('toggleAsmBtn', 'asmPanel', false); // Hide Assembly panel by default
     togglePanel('toggleLogBtn', 'logPanel', true);
     togglePanel('toggleHelpBtn', 'helpPanel', false); // Help disabled by default
 
@@ -48,50 +49,17 @@ export function initViewerUI(viewer) {
     const forceHidePanel = (btnId, panelId) => updatePanel(btnId, panelId, false);
 
     // Close buttons
-    on('close-ui', 'onclick', () => forceHidePanel('toggleUiBtn', 'ui'));
     on('close-circuitMonitor', 'onclick', () => forceHidePanel('toggleMonitorBtn', 'circuitMonitor'));
-    on('close-vgaMonitor', 'onclick', () => forceHidePanel('toggleVgaBtn', 'vgaMonitor'));
+    on('close-qspiPanel', 'onclick', () => forceHidePanel('toggleQspiBtn', 'qspiPanel'));
+    on('close-asmPanel', 'onclick', () => forceHidePanel('toggleAsmBtn', 'asmPanel'));
     on('close-logPanel', 'onclick', () => forceHidePanel('toggleLogBtn', 'logPanel'));
     on('close-helpPanel', 'onclick', () => forceHidePanel('toggleHelpBtn', 'helpPanel'));
-    
-    // Scale buttons
-    const vgaCanvas = $('vgaCanvas');
-    
-    // Store current scale globally attached to canvas node
-    if (vgaCanvas) vgaCanvas._vgaScale = 0.5;
-    
-    const setVgaScale = (scale) => {
-        if (!vgaCanvas) return;
-        vgaCanvas._vgaScale = scale;
-        
-        // Refresh canvas visual CSS scaling immediately 
-        vgaCanvas.style.width = (vgaCanvas.width * scale) + 'px';
-        vgaCanvas.style.height = (vgaCanvas.height * scale) + 'px';
-        
-        // Ensure the panel container stays tight around the scaled canvas
-        const panelContent = $('vgaMonitorContent');
-        if (panelContent) {
-            panelContent.style.width = (vgaCanvas.width * scale) + 'px';
-        }
-        
-        const btn05 = $('scale-vga-05');
-        const btn10 = $('scale-vga-10');
-        if (btn05) btn05.classList.toggle('btn-active', scale === 0.5);
-        if (btn05) btn05.classList.toggle('btn-inactive', scale !== 0.5);
-        if (btn10) btn10.classList.toggle('btn-active', scale === 1.0);
-        if (btn10) btn10.classList.toggle('btn-inactive', scale !== 1.0);
-    };
-    
-    setVgaScale(0.5);
-    on('scale-vga-05', 'onclick', () => setVgaScale(0.5));
-    on('scale-vga-10', 'onclick', () => setVgaScale(1.0));
-
 
     // MARK: Panel Draggability
 
-    makeDraggable('ui');
     makeDraggable('circuitMonitor');
-    makeDraggable('vgaMonitor');
+    makeDraggable('qspiPanel');
+    makeDraggable('asmPanel');
     makeDraggable('logPanel');
     makeDraggable('helpPanel');
 
@@ -112,6 +80,8 @@ export function initViewerUI(viewer) {
         forceShowPanel('toggleLogBtn', 'logPanel');
     };
 
+    let qspiUI = null;
+
     viewer.onLoaded = () => {
         if (loading) loading.classList.add('hidden');
         rebuildLayerUI(viewer);
@@ -121,6 +91,7 @@ export function initViewerUI(viewer) {
         if (monitor) monitor.innerHTML = ''; // Force a completely fresh layout on new GDS 
         buildCircuitMonitorUI(viewer);
         updateCircuitMonitorState(viewer);
+        qspiUI?.onLoaded?.();
         
         // Auto-hide System Log 2 seconds after circuit is fully loaded and shown
         setTimeout(() => {
@@ -129,21 +100,12 @@ export function initViewerUI(viewer) {
     };
 
     // Initialize sub-controllers
-    bindViewControls(viewer);
-    bindSimulationControls(viewer);
-    bindAnimationControls(viewer);
-    bindTreeInspectorUI(viewer);
+    const simStore = bindSimulationControls(viewer);
+    qspiUI = initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simStore });
     bindLayerControls(viewer);
     bindKeyboardHotkeys(viewer);
-    // The worker now drives VGA updates and ray properties, remove UI driving
     viewer.onUpdateCircuit = (wireData) => {
         updateCircuitMonitorState(viewer, wireData);
-    };
-
-    viewer.onVgaFrame = vga => {
-        updateVgaMonitor(viewer, vga);
-        const rayLabel = $('vgaRayPos');
-        if (rayLabel) rayLabel.innerText = `Ray: X:${vga.rayX} Y:${vga.rayY}`;
     };
 
     viewer.onMetadata = () => {
@@ -256,7 +218,7 @@ export function bindSimulationControls(viewer) {
         const btn = $('btnPlayPause');
         if (btn) {
             btn.innerText = paused ? '▶' : '⏸';
-            btn.className = `btn-sm ${paused ? 'btn-success' : 'btn-active'}`;
+            btn.className = `btn-sm btn-play ${paused ? 'btn-success' : 'btn-active'}`;
         }
         const label = $('simSpeedLabel');
         if (label) {
@@ -267,6 +229,9 @@ export function bindSimulationControls(viewer) {
     });
 
     Store.bind('simSpeed', (speed) => {
+        if (simSpeed && parseInt(simSpeed.value, 10) !== speed) {
+            simSpeed.value = String(speed);
+        }
         const label = $('simSpeedLabel');
         if (label && !Store.get().isPaused) {
             label.innerText = speed === 100 ? 'MAX' : `${speed}%`;
@@ -276,8 +241,8 @@ export function bindSimulationControls(viewer) {
     Store.bind('autoClock', (auto) => {
         const btn = $('autoClockToggle');
         if (btn) {
-            btn.className = `monitor-special-btn ${auto ? 'state-high' : 'state-off-red'}`;
-            btn.style.flex = '0 0 auto';
+            const isHidden = btn.classList.contains('hidden');
+            btn.className = `monitor-special-btn ${auto ? 'state-high' : 'state-off-red'}${isHidden ? ' hidden' : ''}`;
         }
     });
 
@@ -292,8 +257,8 @@ export function bindSimulationControls(viewer) {
     on('btnPlayPause', 'onclick', () => {
         const nextPaused = !Store.get().isPaused;
         if (!nextPaused) {
-            const mix = $('stateMixSlider');
-            if (mix) { mix.value = 0.75; viewer.view.stateMix = 0.75; viewer.requestFrame(); }
+            viewer.view.stateMix = 0.75;
+            viewer.requestFrame();
         }
         Store.set({ isPaused: nextPaused });
     });
@@ -301,8 +266,8 @@ export function bindSimulationControls(viewer) {
     on('simSpeed', 'oninput', (e) => {
         const speed = parseInt(e.target.value, 10);
         if (Store.get().isPaused) {
-            const mix = $('stateMixSlider');
-            if (mix) { mix.value = 0.75; viewer.view.stateMix = 0.75; viewer.requestFrame(); }
+            viewer.view.stateMix = 0.75;
+            viewer.requestFrame();
             Store.set({ isPaused: false, simSpeed: speed });
         } else {
             Store.set({ simSpeed: speed });
@@ -310,6 +275,8 @@ export function bindSimulationControls(viewer) {
     });
     
     on('autoClockToggle', 'onclick', () => Store.set({ autoClock: !Store.get().autoClock }));
+
+    return Store;
 }
 
 export function bindTreeInspectorUI(viewer) {
@@ -369,6 +336,14 @@ export function bindTreeInspectorUI(viewer) {
 
 export function bindKeyboardHotkeys(viewer) {
     window.addEventListener('keydown', (e) => {
+        // Don't trigger hotkeys if the user is typing in a field
+        if (
+            e.target.tagName === 'INPUT' ||
+            e.target.tagName === 'SELECT' ||
+            e.target.tagName === 'TEXTAREA' ||
+            e.target.isContentEditable
+        ) return;
+
         const treeSelect = document.getElementById('treeSelect');
         const btnPlayAnim = document.getElementById('btnPlayAnim');
 
@@ -380,9 +355,6 @@ export function bindKeyboardHotkeys(viewer) {
                 syncTreeSelection(viewer);
             }
         }
-        
-        // Don't trigger hotkeys if the user is typing in a field
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
 
         if (e.key.toLowerCase() === 'c') {
             const clkWire = viewer.wireNames.find(w => /^clk$/i.test(w.name));
@@ -600,23 +572,18 @@ function buildCircuitMonitorUI(viewer) {
     let detailsHtml = renderSingleBitsHTML(singleBits, n => !isImportant(n));
     let hiddenCount = singleBits.filter(w => !isImportant(w.name)).length;
 
-    // Show/Hide Seven Segment Display based on uo_out group presence
-    const hasUoOut = Array.from(groupsMap.keys()).some(n => n.toLowerCase() === 'uo_out' || n.toLowerCase() === 'uo');
-    const segContainer = document.getElementById('sevenSegDisplay');
-    if (segContainer) segContainer.classList.toggle('hidden', !hasUoOut);
-
     // Show/Hide Auto Clock based on clk presence
     const hasClock = singleBits.some(w => w.name.toLowerCase() === 'clk');
+    const hasImportantSingle = singleBits.some(w => isImportant(w.name));
     const autoClockBtn = document.getElementById('autoClockToggle');
     if (autoClockBtn) {
-        const btnContainer = autoClockBtn.parentElement;
-        if (btnContainer) btnContainer.classList.toggle('hidden', !hasClock);
+        autoClockBtn.classList.toggle('hidden', !hasClock);
     }
     
     // Hide the whole footer controls group if nothing is visible inside
-    const controlsFooter = document.querySelector('.monitor-controls-group:last-child');
+    const controlsFooter = document.querySelector('#circuitControls .monitor-controls-group:last-child');
     if (controlsFooter) {
-        controlsFooter.classList.toggle('hidden', !hasClock && !hasUoOut);
+        controlsFooter.classList.toggle('hidden', !hasClock && !hasImportantSingle);
     }
 
     Array.from(groupsMap.keys()).sort().forEach(groupName => {
@@ -683,9 +650,8 @@ function buildCircuitMonitorUI(viewer) {
     setupHandlers(monitor);
     if (specialMonitor) setupHandlers(specialMonitor);
 
-    on('circuitControls', 'classList', { remove: 'hidden' }); // Minimal sync
     const controlsUI = $('circuitControls');
-    if (controlsUI) controlsUI.style.display = 'block';
+    if (controlsUI) controlsUI.classList.remove('hidden');
 
     // Build the high-speed Cache Maps
     const allButtons = Array.from(monitor.querySelectorAll('[data-wire-id]'));
@@ -754,20 +720,6 @@ function updateCircuitMonitorState(viewer, wireData) {
         const hex = val.toString(16).toUpperCase().padStart(2, "0");
         const dec = val.toString().padStart(3, " ");
         group.valEl.textContent = `0x${hex} (${dec})`;
-
-        // Update Seven Segment Display
-        if (group.name.toLowerCase() === 'uo_out' || group.name.toLowerCase() === 'uo') {
-            const segContainer = document.getElementById('sevenSegDisplay');
-            if (segContainer) {
-                for (let i = 0; i < 8; i++) {
-                    const seg = document.getElementById(`7seg-${i}`);
-                    if (seg) {
-                        const on = (val >> BigInt(i)) & 1n;
-                        seg.classList.toggle('on', on === 1n);
-                    }
-                }
-            }
-        }
     }
 }
 

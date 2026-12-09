@@ -13,7 +13,70 @@ window.addEventListener('DOMContentLoaded', () => {
     const gds = params.get('file') || params.get('gds');
     const pdk = params.get('pdk') || '';
     const metadataUrl = params.get('metadata');
-    
+    const urlForceQspi = params.get('qspi') === '1';
+    const urlForceAsm = params.get('asm') === '1';
+
+    const collectStrings = (obj, out) => {
+        if (!obj) return;
+        if (typeof obj === 'string') {
+            out.push(obj.toLowerCase());
+        } else if (Array.isArray(obj)) {
+            obj.forEach(item => collectStrings(item, out));
+        } else if (typeof obj === 'object') {
+            Object.values(obj).forEach(val => collectStrings(val, out));
+        }
+    };
+
+    const detectPeripherals = ({ filename = '', metadata = null, reset = false } = {}) => {
+        if (reset) {
+            viewer.isSmolCpu = false;
+            viewer.hasQspiPmod = false;
+        }
+
+        const lowerFile = (filename || '').toLowerCase();
+        const macroTitle = [
+            metadata?.macro,
+            metadata?.title,
+            metadata?.project?.title,
+            metadata?.project?.top_module,
+            metadata?.yaml?.project?.title,
+            metadata?.yaml?.project?.top_module
+        ].filter(Boolean).join(' ').toLowerCase();
+
+        const pinStrings = [];
+        if (metadata) {
+            collectStrings(metadata.project?.pins || metadata.pins || metadata.pinout || metadata.yaml?.pinout, pinStrings);
+        }
+
+        const hasFlashCs = pinStrings.some(p => p.includes('flash_cs') || p.includes('qspi'));
+        const hasSpiPins = pinStrings.some(p => p.includes('mosi'))
+            && pinStrings.some(p => p.includes('miso'))
+            && pinStrings.some(p => p.includes('sck') || p.includes('sclk'));
+
+        const isSmolCpu = Boolean(
+            viewer.isSmolCpu
+            || urlForceAsm
+            || lowerFile.includes('smolcpu')
+            || macroTitle.includes('smolcpu')
+        );
+        const hasQspiPmod = Boolean(
+            viewer.hasQspiPmod
+            || urlForceQspi
+            || isSmolCpu
+            || hasFlashCs
+            || hasSpiPins
+        );
+
+        viewer.isSmolCpu = isSmolCpu;
+        viewer.hasQspiPmod = hasQspiPmod;
+
+        if (isSmolCpu || hasQspiPmod) {
+            viewer.onAutoDetectPeripheral?.({ isSmolCpu, hasQspiPmod });
+        }
+    };
+
+    detectPeripherals({ filename: gds || '' });
+
     if (metadataUrl) {
         fetch(metadataUrl)
             .then(res => res.json())
@@ -21,26 +84,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 viewer.metadata = data; // Store for UI to use (tooltips, etc)
                 viewer.onMetadata?.(data);
 
-                const allStrings = [];
-                const searchStrings = (obj) => {
-                    if (!obj) return;
-                    if (typeof obj === 'string') {
-                        allStrings.push(obj.toLowerCase());
-                    } else if (Array.isArray(obj)) {
-                        obj.forEach(searchStrings);
-                    } else if (typeof obj === 'object') {
-                        Object.values(obj).forEach(searchStrings);
-                    }
-                };
-                searchStrings(data.project?.pins || data.pins || data.pinout || data.yaml?.pinout);
-
-                const hasVGA = allStrings.some(p => p.includes('hsync') || p.includes('vsync') || p.includes('vga'));
-                if (hasVGA) {
-                    const vgaBtn = document.getElementById('toggleVgaBtn');
-                    if (vgaBtn && !vgaBtn.classList.contains('btn-active')) {
-                        vgaBtn.click();
-                    }
-                }
+                detectPeripherals({ filename: gds || '', metadata: data });
             })
             .catch(err => console.warn("Failed to fetch project metadata:", err));
     }
@@ -67,6 +111,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const btnDownload = document.getElementById('btnDownload');
         if (btnDownload) btnDownload.style.display = 'none';
         
+        detectPeripherals({ filename: file.name, reset: true });
         viewer.loadGDS(url, pdk, file.name);
     };
     

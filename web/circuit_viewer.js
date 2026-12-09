@@ -208,6 +208,12 @@ export class CircuitViewer {
         this.onUpdateCircuit = null;
         this.onVgaFrame = null;
         this.onMetadata = null;
+        this.onQspiUpdate = null;
+        this.onAutoDetectPeripheral = null;
+
+        this.lastQspiState = null;
+        this.isSmolCpu = false;
+        this.hasQspiPmod = false;
 
         this.simSpeed = 0;
         this.autoClock = false;
@@ -595,14 +601,28 @@ export class CircuitViewer {
                     this.updateNetStatesFromWireData(data.wireData, data.isSettled);
                     this.onUpdateCircuit?.(data.wireData);
                 }
+                if (data.qspi) {
+                    this.lastQspiState = data.qspi;
+                    this.onQspiUpdate?.(data.qspi);
+                }
             } else if (data.type === 'simUpdate') {
                 if (this.simInputPauseActive) return; // Drop stale incoming frames while freezing for input manipulation
 
                 if (data.wireData) {
                     this.updateNetStatesFromWireData(data.wireData, data.isSettled);
                     this.onUpdateCircuit?.(data.wireData);
-                }                if (data.vga) {
+                }
+                if (data.vga) {
                     this.onVgaFrame?.(data.vga);
+                }
+                if (data.qspi) {
+                    this.lastQspiState = data.qspi;
+                    this.onQspiUpdate?.(data.qspi);
+                }
+            } else if (data.type === 'qspiUpdate') {
+                if (data.qspi) {
+                    this.lastQspiState = data.qspi;
+                    this.onQspiUpdate?.(data.qspi);
                 }
             } else if (data.type === 'ack_response') {
                 if (this.workerAckResolve) {
@@ -812,6 +832,66 @@ export class CircuitViewer {
 
         this.pendingInputs.push({id, val: newVal});
         this.flushPendingInputs();
+    }
+
+    setWireValue(id, val) {
+        if (id === undefined || id === null || id < 0) return;
+        const newVal = val ? 1 : 0;
+
+        // Optimistic state update immediately
+        if (this.netStateData && id < this.netStateData.length) {
+            const prevVal = this.netStateData[id] & 1;
+            this.netStateData[id] = (this.netStateData[id] & ~1) | newVal;
+            if (prevVal !== newVal) {
+                this.netStateData[id] |= 0x40;
+            }
+            this.updateNetStateTexture();
+            this.onUpdateCircuit?.(this.netStateData);
+        }
+
+        this.pendingInputs.push({ id, val: newVal });
+        this.flushPendingInputs();
+    }
+
+    setQspiConfig(cfg = {}) {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_config', ...cfg });
+    }
+
+    loadQspiFlash(bytes, { clearRam = false, resetCpu = true } = {}) {
+        if (!this.worker) return;
+        const arr = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
+        this.worker.postMessage({ type: 'qspi_load_flash', bytes: arr, clearRam, resetCpu });
+    }
+
+    resetCpu({ clearRam = false } = {}) {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_reset_cpu', clearRam });
+    }
+
+    writeQspiRam(device, addr, value) {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_write_ram', device, addr, value });
+    }
+
+    clearQspiRam(device = 'both') {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_clear_ram', device });
+    }
+
+    clearQspiLog() {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_clear_log' });
+    }
+
+    stepCycles(cycles = 1) {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_step_cycles', cycles });
+    }
+
+    stepInstruction(maxCycles = 250) {
+        if (!this.worker) return;
+        this.worker.postMessage({ type: 'qspi_step_instruction', maxCycles });
     }
 
     stepCircuit() {
