@@ -2,6 +2,8 @@ import { Animator } from './animator.js';
 
 /**
  * CircuitViewer - A WebGL-based GDS/OASIS geometry and netlist viewer.
+ * Originally from Tiny Tapeout Explorer (https://github.com/znah/tiny_explorer, Apache-2.0);
+ * modified for smolcpu simulator with QSPI Pmod bridge and ResizeObserver support.
  */
 
 // MARK: - WebGL Shaders

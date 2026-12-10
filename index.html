@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  smolcpu simulator (https://github.com/starhopp3r/smolcpusim)
+  Built on Tiny Tapeout Explorer (https://github.com/znah/tiny_explorer, Apache-2.0)
+  by Alexander Mordvintsev, extended with QSPI Pmod (https://github.com/mole99/qspi-pmod)
+  and smolcpu assembly IDE (https://github.com/starhopp3r/smolcpu).
+-->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -1685,6 +1691,22 @@
             padding: 1px 5px;
             border-radius: var(--radius-xs);
         }
+        .help-credits {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+        .help-credits a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-bottom: 1px solid var(--hairline);
+            transition: color var(--transition), border-color var(--transition);
+        }
+        .help-credits a:hover {
+            color: var(--text-main);
+            border-bottom-color: var(--border-strong);
+        }
         kbd {
             font-family: var(--font-mono);
             font-size: 10px;
@@ -1957,6 +1979,12 @@
                             <li><kbd>C</kbd> Toggle clock signal (<code>clk</code>)</li>
                             <li><kbd>Cmd</kbd>+<kbd>Enter</kbd> Assemble &amp; Run in editor</li>
                         </ul>
+                    </div>
+                    <div class="help-section">
+                        <div class="help-section-title">Credits</div>
+                        <p class="help-credits">
+                            Built on <a href="https://github.com/znah/tiny_explorer" target="_blank" rel="noopener">Tiny Tapeout Explorer</a> (Alexander Mordvintsev, Apache-2.0) for <a href="https://github.com/starhopp3r/smolcpu" target="_blank" rel="noopener">smolcpu</a> + <a href="https://github.com/mole99/qspi-pmod" target="_blank" rel="noopener">QSPI Pmod</a>.
+                        </p>
                     </div>
                 </div>
             </div>

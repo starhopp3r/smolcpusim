@@ -1,3 +1,9 @@
+/**
+ * Floating Panel Drag Controller.
+ * Originally from Tiny Tapeout Explorer (https://github.com/znah/tiny_explorer, Apache-2.0);
+ * modified for parent-relative bounds clamping and resize tracking.
+ */
+
 let highestZIndex = 200;
 
 export const bringToFront = (panel) => {

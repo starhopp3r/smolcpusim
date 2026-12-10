@@ -1,0 +1,12 @@
+smolcpu simulator (smolcpusim)
+
+This project is derived from Tiny Tapeout Explorer:
+  https://github.com/znah/tiny_explorer
+  by Alexander Mordvintsev (znah), licensed under the Apache License, Version 2.0.
+
+Modifications in this derivative include:
+  - Standalone smolcpu silicon workbench UI and Carbon Graphite theme
+  - Simulated Tiny Tapeout QSPI Pmod (Winbond W25Q128JVS Flash + 2x APS6404L-3SQR PSRAM)
+    modeled after https://github.com/mole99/qspi-pmod by Leo Moser (mole99)
+  - In-browser smolcpu assembler, disassembler, syntax-highlighted editor, and presets
+    for https://github.com/starhopp3r/smolcpu (tt_um_starhopp3r_smolcpu, GF180MCU)

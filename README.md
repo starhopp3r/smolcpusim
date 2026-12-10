@@ -4,8 +4,6 @@
 
 Interactive transistor-level silicon simulator for **[smolcpu](https://github.com/starhopp3r/smolcpu)** (`tt_um_starhopp3r_smolcpu`, GF180MCU) wired to a simulated **[QSPI Pmod](https://github.com/mole99/qspi-pmod)** (Winbond W25Q128JVS Flash + 2× AP Memory APS6404L-3SQR PSRAM), with a built-in syntax-highlighted assembly IDE.
 
-Built on top of Alexander Mordvintsev's [Tiny Tapeout Explorer](https://github.com/znah/tiny_explorer) WASM layout extractor and WebGL 2.0 switch-level simulator.
-
 ## Features
 
 - **Real Silicon Switch-Level Simulation:** Extracts and simulates the full 13,086-transistor `tt_um_starhopp3r_smolcpu` GF180 OASIS netlist directly in the browser via WebAssembly.
@@ -29,3 +27,13 @@ Run the Node.js unit and transistor-level WASM verification suite:
 ```bash
 node tests/test_qspi_smolcpu.mjs
 ```
+
+## Credits & Attribution
+
+- **[Tiny Tapeout Explorer](https://github.com/znah/tiny_explorer)** by Alexander Mordvintsev (`znah`): This simulator is built directly on top of Tiny Tapeout Explorer's C++/WASM GDSII/OASIS layout extractor, WebGL 2.0 renderer, and switch-level simulation engine (Apache 2.0). See [NOTICE](NOTICE) for modification details.
+- **[smolcpu](https://github.com/starhopp3r/smolcpu)**: 8-bit CPU ISA, assembler specification, and `tt_um_starhopp3r_smolcpu` GF180MCU layout.
+- **[QSPI Pmod](https://github.com/mole99/qspi-pmod)** by Leo Moser (`mole99`): Hardware design and pinout specification for the Tiny Tapeout QSPI Flash + Dual PSRAM Pmod.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE) (retained from [znah/tiny_explorer](https://github.com/znah/tiny_explorer)).

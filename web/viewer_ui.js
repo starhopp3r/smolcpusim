@@ -4,7 +4,9 @@ import { createStore } from './store.js';
 import { initQspiAndAsmUI } from './qspi_ui.js';
 
 /**
- * UI Glue Logic - Keeps the Viewer class pure but maintains functionality
+ * UI Glue Logic - Keeps the Viewer class pure but maintains functionality.
+ * Originally from Tiny Tapeout Explorer (https://github.com/znah/tiny_explorer, Apache-2.0);
+ * modified for smolcpu simulator workbench, dock layout, and global tooltips.
  */
 
 // MARK: - Internal Utilities

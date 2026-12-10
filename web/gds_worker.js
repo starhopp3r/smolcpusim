@@ -1,6 +1,8 @@
 /**
  * Unified GDS/OASIS & QSPI Pmod Simulation Worker
  * Extracts and simulates the transistor-level netlist in WebAssembly.
+ * Originally from Tiny Tapeout Explorer (https://github.com/znah/tiny_explorer, Apache-2.0);
+ * modified for smolcpu simulator with full QSPI Pmod bus co-simulation.
  * Integrates brotli-dec-wasm for .gds.br support.
  */
 
