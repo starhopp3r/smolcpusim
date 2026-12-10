@@ -8,84 +8,124 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="smolcpu simulator">
     <meta property="og:description" content="Write and run smolcpu assembly directly on the extracted 13,086-transistor GF180 silicon layout connected to a simulated QSPI Pmod.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Surface Hierarchy */
-            --bg-dark: #0b0e14;
-            --surface-panel: rgba(15, 19, 25, 0.92);
-            --surface-header: rgba(255, 255, 255, 0.03);
-            --surface-card: #161b22;
-            --surface-well: #0d1117;
-            --surface-control: #1f252e;
-            --surface-control-hover: #29313d;
+            color-scheme: dark;
+            accent-color: #7aa2f7;
+            /* True Neutral Carbon / Graphite Surfaces (zero navy/neon tint) */
+            --bg-stage: #0a0a0b;
+            --surface-chrome: #111113;
+            --surface-panel: #141416;
+            --surface-elevated: #1b1b1e;
+            --surface-well: #0d0d0f;
+            --surface-control: #1e1e22;
+            --surface-control-hover: #27272c;
+            --surface-active: #27272c;
 
-            /* Borders */
-            --border-subtle: #21262d;
-            --panel-border: #30363d;
-            --border-strong: #484f58;
+            /* Hairlines & Borders */
+            --hairline: rgba(255, 255, 255, 0.075);
+            --border-default: rgba(255, 255, 255, 0.12);
+            --border-strong: rgba(255, 255, 255, 0.22);
 
-            /* Typography Colors */
-            --text-main: #e6edf3;
-            --text-muted: #8b949e;
-            --text-dim: #636c76;
+            /* Neutral Typography Hierarchy */
+            --text-main: #ededef;
+            --text-secondary: #a8a8b2;
+            --text-muted: #787882;
+            --text-dim: #52525b;
 
-            /* Semantic Accents */
-            --accent-green: #22e584;
-            --green-bg: rgba(34, 229, 132, 0.12);
-            --green-bg-hover: rgba(34, 229, 132, 0.22);
-            --green-border: rgba(34, 229, 132, 0.45);
+            /* Restrained Instrument Accent Palette (low chroma, no neon) */
+            --accent-primary: #ededef;
+            --accent-steel: #7aa2f7;
+            --steel-bg: rgba(122, 162, 247, 0.12);
+            --steel-border: rgba(122, 162, 247, 0.34);
 
-            --accent-blue: #58a6ff;
-            --blue-bg: rgba(88, 166, 255, 0.12);
-            --blue-border: rgba(88, 166, 255, 0.42);
+            --accent-sage: #6cc08a;
+            --accent-green: #6cc08a;
+            --sage-bg: rgba(108, 192, 138, 0.11);
+            --sage-border: rgba(108, 192, 138, 0.30);
 
-            --accent-orange: #f59e42;
-            --orange-bg: rgba(245, 158, 66, 0.14);
-            --orange-border: rgba(245, 158, 66, 0.45);
+            --accent-brass: #d4a359;
+            --accent-amber: #d4a359;
+            --accent-orange: #d4a359;
+            --brass-bg: rgba(212, 163, 89, 0.12);
+            --brass-border: rgba(212, 163, 89, 0.32);
 
-            --accent-red: #f85149;
-            --red-bg: rgba(248, 81, 73, 0.13);
-            --red-bg-hover: rgba(248, 81, 73, 0.22);
-            --red-border: rgba(248, 81, 73, 0.45);
+            --accent-blue: #7aa2f7;
+            --blue-bg: rgba(122, 162, 247, 0.11);
+            --blue-border: rgba(122, 162, 247, 0.32);
 
-            --accent-yellow: #f0d050;
+            --accent-red: #e06c75;
+            --red-bg: rgba(224, 108, 117, 0.12);
+            --red-bg-hover: rgba(224, 108, 117, 0.20);
+            --red-border: rgba(224, 108, 117, 0.34);
 
-            /* Legacy Aliases */
-            --panel-bg: var(--surface-panel);
-            --input-bg: var(--surface-well);
-            --btn-bg: var(--surface-control);
-            --btn-hover: var(--surface-control-hover);
+            --accent-yellow: #e5c07b;
+            --accent-purple: #b49be8;
+
+            /* Legacy internal token aliases */
+            --accent-emerald: var(--accent-primary);
+            --accent-emerald-bright: var(--accent-steel);
+            --emerald-bg: var(--steel-bg);
+            --emerald-border: var(--steel-border);
+            --amber-bg: var(--brass-bg);
+            --amber-border: var(--brass-border);
 
             /* Fonts */
-            --font-ui: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Monaco', 'Courier New', monospace;
+            --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Monaco', monospace;
 
-            /* Radii & Spacing */
+            /* Geometry */
             --radius-xs: 3px;
             --radius-sm: 5px;
             --radius-md: 7px;
             --radius-lg: 9px;
-            --radius: var(--radius-md);
-            --panel-pad: 10px;
+            --topbar-h: 41px;
             --header-h: 34px;
-            --left-col-width: 448px;
-            --shadow-panel: 0 8px 28px rgba(0, 0, 0, 0.55);
+            --left-dock-w: 444px;
+            --right-dock-w: 304px;
+            --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.6);
             --transition: 0.14s ease;
         }
 
         * { box-sizing: border-box; }
 
-        body {
+        ::selection {
+            background: rgba(122, 162, 247, 0.26);
+            color: var(--text-main);
+        }
+
+        :focus { outline: none; }
+        :focus-visible {
+            outline: 1.5px solid var(--accent-steel);
+            outline-offset: 1px;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            -webkit-font-smoothing: inherit;
+        }
+
+        html, body {
             margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
             overflow: hidden;
-            background: var(--bg-dark);
+            background: var(--bg-stage);
             color: var(--text-main);
             font-family: var(--font-ui);
             font-size: 12px;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
-        canvas { display: block; width: 100vw; height: 100vh; }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
 
         /* Layout Utilities */
         .flex { display: flex; }
@@ -97,191 +137,328 @@
         .flex-between { justify-content: space-between; }
         .flex-wrap { flex-wrap: wrap; }
         .hidden { display: none !important; }
-
+        .tabular { font-variant-numeric: tabular-nums; }
         .m-0 { margin: 0 !important; }
         .mb-1 { margin-bottom: 4px !important; }
-        .mb-2 { margin-bottom: 8px !important; }
-        .mb-4 { margin-bottom: 12px !important; }
         .mt-2 { margin-top: 8px !important; }
-        .mt-4 { margin-top: 12px !important; }
-        .ml-2 { margin-left: 8px !important; }
 
-        /* Unified Scrollbars */
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+        /* Bespoke Carbon Instrument Scrollbars (squared-technical rail matching --radius-xs) */
+        *::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        *::-webkit-scrollbar-track {
+            background: #0b0b0d;
+            box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+        *::-webkit-scrollbar-track:horizontal {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        *::-webkit-scrollbar-corner {
+            background: #0b0b0d;
+        }
+        *::-webkit-scrollbar-button {
+            display: none;
+            width: 0;
+            height: 0;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: #2a2a30;
+            border: 1.5px solid #0b0b0d;
+            border-radius: 3px;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: #42424c;
+        }
+        *::-webkit-scrollbar-thumb:active {
+            background: var(--accent-steel);
+        }
 
-        /* Top Navigation Dock */
-        #topMenu {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            width: var(--left-col-width);
-            z-index: 1000;
+        /* =================================================================
+           Top Workbench Bar
+           ================================================================= */
+        #topBar {
+            height: var(--topbar-h);
+            flex-shrink: 0;
             display: flex;
             align-items: center;
-            gap: 4px;
-            flex-wrap: nowrap;
-            padding: 4px;
-            background: var(--surface-panel);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
-        }
-        #topMenu > button {
-            flex: 1 1 auto;
-            min-width: 0;
-            padding: 0 8px;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 12px;
+            background: var(--surface-chrome);
+            border-bottom: 1px solid var(--hairline);
+            user-select: none;
+            z-index: 500;
         }
 
-        /* Standardized Floating Panels */
-        .panel {
-            position: absolute;
-            background: var(--surface-panel);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-lg);
-            padding: 0;
-            pointer-events: auto;
-            z-index: 100;
+        .brand {
+            display: flex;
+            align-items: center;
+        }
+        .brand-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            line-height: 1;
+            color: var(--text-main);
+        }
+
+        #topMenu {
+            display: inline-flex;
+            align-items: stretch;
+            height: 26px;
+            background: var(--surface-well);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        #topMenu > button {
+            height: 100%;
+            padding: 0 11px;
+            font-size: 11.5px;
+            font-weight: 500;
+            line-height: 1;
+            border: none;
+            border-right: 1px solid var(--hairline);
+            border-radius: 0;
+            background: transparent;
+            color: var(--text-muted);
+            box-shadow: none;
+        }
+        #topMenu > button:last-child {
+            border-right: none;
+        }
+        #topMenu > button:focus-visible {
+            outline: 1.5px solid var(--accent-steel);
+            outline-offset: -2px;
+        }
+        #topMenu > button.btn-inactive {
+            color: var(--text-muted) !important;
+            background: transparent !important;
+            border-color: var(--hairline) !important;
+        }
+        #topMenu > button.btn-inactive:hover {
+            color: var(--text-main) !important;
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-color: var(--hairline) !important;
+        }
+        #topMenu > button.btn-active {
+            color: var(--text-main) !important;
+            background: var(--surface-active) !important;
+            border-color: var(--hairline) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        #topMenu > button.btn-active:hover {
+            background: #2f2f36 !important;
+            border-color: var(--hairline) !important;
+        }
+
+        /* =================================================================
+           Main Split Workbench Shell
+           ================================================================= */
+        #workspace {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+            background-color: var(--bg-stage);
+            background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+            background-position: -1px -1px;
+        }
+
+        #leftDock {
+            width: var(--left-dock-w);
+            flex-shrink: 0;
             display: flex;
             flex-direction: column;
-            box-shadow: var(--shadow-panel);
-            overflow: hidden;
-            transition: opacity 0.18s ease;
+            min-height: 0;
+            background: var(--surface-panel);
+            border-right: 1px solid var(--hairline);
+            z-index: 20;
         }
 
+        #leftDockSplitter {
+            height: 5px;
+            flex-shrink: 0;
+            cursor: row-resize;
+            background: var(--surface-chrome);
+            border-top: 1px solid var(--hairline);
+            border-bottom: 1px solid var(--hairline);
+            position: relative;
+            touch-action: none;
+            transition: background-color var(--transition);
+        }
+        #leftDockSplitter::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 32px;
+            height: 2px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            transition: background-color var(--transition), width var(--transition);
+        }
+        #leftDockSplitter:hover,
+        #leftDockSplitter.dragging {
+            background: var(--surface-elevated);
+        }
+        #leftDockSplitter:hover::after,
+        #leftDockSplitter.dragging::after {
+            background: var(--accent-emerald-bright);
+            width: 48px;
+        }
+
+        #viewportStage {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            position: relative;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        #glcanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #rightDock {
+            width: var(--right-dock-w);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            min-height: 0;
+            background: transparent;
+            border-left: none;
+            z-index: 20;
+        }
+
+        /* =================================================================
+           Docked vs Floating Panels
+           ================================================================= */
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: var(--surface-panel);
+            overflow: hidden;
+        }
+
+        .panel-docked {
+            position: relative;
+            flex: 1 1 0%;
+        }
+        #leftDock.has-both #asmPanel.panel-docked { flex: 0 0 53%; }
+        #leftDock.has-both #qspiPanel.panel-docked { flex: 1 1 0%; }
+        #circuitMonitor.panel-docked {
+            flex: 0 1 auto;
+            height: auto;
+            max-height: 100%;
+            border-left: 1px solid var(--border-default);
+            border-bottom: 1px solid var(--border-default);
+            border-bottom-left-radius: var(--radius-lg);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+        #circuitMonitor > .panel-flush {
+            flex: 0 1 auto;
+        }
+
+        .panel-floating {
+            position: absolute;
+            background: rgba(20, 20, 22, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-float);
+            z-index: 200;
+        }
+        #logPanel { bottom: 12px; right: 12px; width: min(520px, calc(100% - 24px)); max-height: 240px; }
+        #helpPanel { top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px); }
+
         .panel-header {
-            min-height: var(--header-h);
+            height: var(--header-h);
             padding: 0 10px 0 12px;
-            background: var(--surface-header);
-            border-bottom: 1px solid var(--border-subtle);
+            background: var(--surface-chrome);
+            border-bottom: 1px solid var(--hairline);
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            cursor: grab;
             user-select: none;
-            font-family: var(--font-ui);
-            font-weight: 600;
-            font-size: 11px;
-            color: var(--text-main);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
             flex-shrink: 0;
         }
-        .panel-header:active { cursor: grabbing; }
-        .panel-header-sub {
+        .panel-floating .panel-header { cursor: grab; }
+        .panel-floating .panel-header:active { cursor: grabbing; }
+
+        .panel-title {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .panel-subtitle {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 400;
             color: var(--text-dim);
-            font-weight: 500;
-            text-transform: none;
-            letter-spacing: 0.01em;
-            margin-left: 4px;
         }
 
         .panel-content {
-            padding: var(--panel-pad);
+            padding: 10px 12px;
             overflow-y: auto;
             overflow-x: hidden;
-            flex-grow: 1;
+            flex: 1 1 0%;
             min-height: 0;
         }
-
-        .panel-body-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .panel-body-stack > * { flex-shrink: 0; }
-
-        .panel-scroll-sections {
+        .panel-flush {
             padding: 0;
             overflow-y: auto;
             overflow-x: hidden;
-            flex-grow: 1;
+            flex: 1 1 0%;
             min-height: 0;
         }
 
-        /* Panel Placement */
-        #circuitMonitor { top: 10px; right: 10px; width: 310px; max-height: calc(100vh - 20px); }
-        #asmPanel { top: 54px; left: 10px; width: var(--left-col-width); max-height: calc(48vh - 10px); }
-        #qspiPanel { bottom: 10px; left: 10px; width: var(--left-col-width); max-height: calc(46vh - 10px); }
-        #logPanel { bottom: 10px; right: 10px; width: 560px; max-height: 280px; }
-        #helpPanel { top: 54px; left: calc(10px + var(--left-col-width) + 12px); width: 320px; max-height: 80vh; }
-
-        /* Standardized Labels & Form Inputs */
+        /* =================================================================
+           Buttons, Inputs, Selects & Sliders
+           ================================================================= */
         label {
             display: block;
             font-size: 10px;
             font-weight: 600;
-            margin-bottom: 4px;
-            color: var(--text-muted);
-            text-transform: uppercase;
             letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 4px;
         }
 
-        input[type="text"], input[type="number"], select {
-            width: 100%;
-            background-color: var(--surface-control);
-            color: var(--text-main);
-            border: 1px solid var(--panel-border);
-            padding: 4px 8px;
-            font-size: 11px;
-            border-radius: var(--radius-sm);
-            outline: none;
-            font-family: var(--font-mono);
-            transition: border-color var(--transition), background-color var(--transition);
-        }
-        input:hover, select:hover { border-color: var(--border-strong); }
-        input:focus, select:focus { border-color: var(--accent-blue); }
-
-        .ui-select {
-            width: auto !important;
-            height: 24px;
-            line-height: 22px;
-            padding: 0 26px 0 8px !important;
-            font-size: 10.5px !important;
-            font-family: var(--font-mono);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            background-color: var(--surface-control);
-            color: var(--text-main);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-sm);
-            -webkit-appearance: none;
-            -moz-appearance: none;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b949e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 9px center;
-            cursor: pointer;
-        }
-        select.ui-select::picker-icon { display: none; }
-        .ui-select:hover {
-            background-color: var(--surface-control-hover);
-            border-color: var(--border-strong);
-        }
-        .asm-preset-select { max-width: 230px; }
-        .qspi-page-select { height: 22px; font-size: 10px !important; padding: 0 24px 0 8px !important; }
-
-        /* Standardized Buttons */
         button, .btn {
             background: var(--surface-control);
-            color: var(--text-main);
-            border: 1px solid var(--panel-border);
-            padding: 5px 10px;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-default);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            padding: 0 10px;
+            height: 26px;
             cursor: pointer;
             border-radius: var(--radius-sm);
             font-family: var(--font-ui);
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 500;
             line-height: 1;
-            transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform 0.08s ease;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -289,126 +466,327 @@
             user-select: none;
             white-space: nowrap;
         }
-        button:hover { background: var(--surface-control-hover); border-color: var(--border-strong); }
-        button:active { transform: translateY(1px); }
+        button:hover {
+            background: var(--surface-control-hover);
+            border-color: var(--border-strong);
+            color: var(--text-main);
+        }
         button:disabled { opacity: 0.45; cursor: not-allowed; }
 
         .btn-sm { height: 26px; padding: 0 10px; font-size: 11px; }
         .btn-xs { height: 24px; padding: 0 8px; font-size: 10.5px; }
-        .btn-full { width: 100% !important; }
-        .btn-play { width: 30px; height: 24px; padding: 0; font-size: 11px; }
+        .btn-play { width: 28px; height: 24px; padding: 0; font-size: 10px; }
 
-        .btn-active {
-            color: var(--accent-green) !important;
-            border-color: var(--green-border) !important;
-            background: var(--green-bg) !important;
-        }
-        .btn-active:hover { background: var(--green-bg-hover) !important; }
-
-        .btn-inactive {
-            color: var(--text-muted) !important;
-            border-color: var(--border-subtle) !important;
-            background: transparent !important;
-        }
-        .btn-inactive:hover {
-            color: var(--text-main) !important;
-            background: var(--surface-control) !important;
-            border-color: var(--panel-border) !important;
-        }
-
+        /* Primary CTA (Clean High-Contrast Monochrome) */
         .btn-success {
-            background: var(--green-bg) !important;
-            border-color: var(--green-border) !important;
-            color: var(--accent-green) !important;
-            font-weight: 700;
+            background: #ededef !important;
+            border-color: #ededef !important;
+            color: #0a0a0b !important;
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
         }
         .btn-success:hover {
-            background: var(--green-bg-hover) !important;
-            border-color: var(--accent-green) !important;
-            color: #ffffff !important;
+            background: #ffffff !important;
+            border-color: #ffffff !important;
+            color: #0a0a0b !important;
+        }
+
+        .btn-warning {
+            background: var(--brass-bg) !important;
+            border-color: var(--brass-border) !important;
+            color: var(--accent-brass) !important;
+        }
+
+        /* Secondary Toggle Active / Inactive */
+        .btn-active {
+            background: var(--surface-active) !important;
+            border-color: var(--border-strong) !important;
+            color: var(--text-main) !important;
+        }
+        .btn-inactive {
+            background: transparent !important;
+            border-color: var(--hairline) !important;
+            color: var(--text-muted) !important;
+            box-shadow: none !important;
+        }
+        .btn-inactive:hover {
+            background: var(--surface-control) !important;
+            border-color: var(--border-default) !important;
+            color: var(--text-main) !important;
         }
 
         .btn-danger {
+            background: transparent;
+            border-color: var(--hairline);
+            color: var(--text-muted);
+            box-shadow: none;
+        }
+        .btn-danger:hover {
             background: var(--red-bg);
             border-color: var(--red-border);
             color: var(--accent-red);
         }
-        .btn-danger:hover {
-            background: var(--red-bg-hover);
-            border-color: var(--accent-red);
-            color: #ffffff;
-        }
 
         .btn-close {
-            width: 20px;
-            height: 20px;
+            width: 22px;
+            height: 22px;
             padding: 0;
-            font-size: 14px;
-            line-height: 1;
-            border-radius: var(--radius-sm);
             background: transparent;
             border: 1px solid transparent;
+            box-shadow: none;
             color: var(--text-muted);
+            opacity: 0.45;
+            border-radius: var(--radius-sm);
             flex-shrink: 0;
+            transition: opacity var(--transition), background-color var(--transition), color var(--transition);
         }
         .btn-close:hover {
-            background: var(--red-bg-hover);
-            border-color: var(--red-border);
-            color: var(--accent-red);
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.07);
+            border-color: transparent;
+            color: var(--text-main);
         }
 
-        /* Standardized Sliders */
+        /* Connected Status Pill in QSPI Header (subtle hardware LED dot, no neon border) */
+        #qspiEnableBtn {
+            height: 22px;
+            padding: 0 8px;
+            font-size: 10px;
+            font-weight: 500;
+            gap: 5px;
+        }
+        #qspiEnableBtn::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            display: inline-block;
+        }
+        #qspiEnableBtn.btn-active {
+            background: var(--surface-control) !important;
+            border-color: var(--border-default) !important;
+            color: var(--text-main) !important;
+        }
+        #qspiEnableBtn.btn-active::before {
+            background: var(--accent-sage);
+        }
+
+        /* Custom Theme-Consistent Dropdowns (zero native OS <select> menus) */
+        .ui-select-trigger {
+            width: auto;
+            height: 23px;
+            padding: 0 7px 0 9px;
+            font-size: 11px;
+            font-weight: 500;
+            font-family: var(--font-ui);
+            background: var(--surface-control);
+            color: var(--text-main);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-sm);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            cursor: pointer;
+            transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+            min-width: 0;
+        }
+        .ui-select-trigger:hover {
+            background: var(--surface-control-hover);
+            border-color: var(--border-strong);
+            color: #ffffff;
+        }
+        .ui-select-trigger.is-open {
+            background: var(--surface-control-hover);
+            border-color: var(--border-strong);
+            color: #ffffff;
+        }
+        .ui-select-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: left;
+            min-width: 0;
+        }
+        .ui-select-chevron {
+            color: var(--text-muted);
+            flex-shrink: 0;
+            transition: transform var(--transition), color var(--transition);
+        }
+        .ui-select-trigger:hover .ui-select-chevron,
+        .ui-select-trigger.is-open .ui-select-chevron {
+            color: var(--text-main);
+        }
+        .ui-select-trigger.is-open .ui-select-chevron {
+            transform: rotate(180deg);
+        }
+
+        .asm-preset-select {
+            max-width: 214px;
+            min-width: 140px;
+        }
+        .qspi-page-select {
+            height: 22px;
+            padding: 0 6px 0 8px;
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-variant-numeric: tabular-nums;
+            min-width: 78px;
+        }
+
+        .ui-select-menu {
+            position: fixed;
+            z-index: 1600;
+            background: #18181b;
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+            padding: 4px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            user-select: none;
+            outline: none;
+        }
+        .ui-select-menu-mono .ui-select-option {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ui-select-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 5px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-ui);
+            font-size: 11.5px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.08s ease, color 0.08s ease;
+        }
+        .ui-select-option-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .ui-select-option.is-highlighted {
+            background: #232328;
+            color: var(--text-main);
+        }
+        .ui-select-option.is-selected {
+            color: #ffffff;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.055);
+        }
+        .ui-select-option.is-selected.is-highlighted {
+            background: #2a2a31;
+        }
+        .ui-select-check {
+            opacity: 0;
+            color: var(--accent-steel);
+            flex-shrink: 0;
+        }
+        .ui-select-option.is-selected .ui-select-check {
+            opacity: 1;
+        }
+
+        /* Refined Thin Sliders (WebKit + Firefox parity) */
         input[type="range"] {
             -webkit-appearance: none;
+            -moz-appearance: none;
             appearance: none;
             width: 100%;
-            height: 4px;
-            background: var(--surface-well);
-            border: 1px solid var(--border-subtle);
+            height: 3px;
+            background: linear-gradient(
+                to right,
+                var(--accent-emerald) 0%,
+                var(--accent-emerald) var(--slider-pct, 50%),
+                rgba(255, 255, 255, 0.12) var(--slider-pct, 50%),
+                rgba(255, 255, 255, 0.12) 100%
+            );
+            border: none;
             border-radius: 999px;
             outline: none;
-            margin: 8px 0;
+            margin: 6px 0;
             display: block;
+            cursor: pointer;
+        }
+        input[type="range"]:focus-visible {
+            outline: none;
         }
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 13px;
-            height: 13px;
-            background: var(--accent-green);
+            width: 12px;
+            height: 12px;
+            background: var(--text-main);
             border-radius: 50%;
             cursor: pointer;
-            border: 2px solid var(--bg-dark);
-            box-shadow: 0 0 0 1px rgba(34, 229, 132, 0.35);
-            transition: transform 0.1s ease;
+            border: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.1s ease, background-color 0.1s ease, box-shadow 0.1s ease;
         }
-        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #ffffff;
+        }
+        input[type="range"]:focus-visible::-webkit-slider-thumb {
+            box-shadow: 0 0 0 2px var(--bg-stage), 0 0 0 3.5px var(--accent-steel);
+        }
+        input[type="range"]::-moz-range-track {
+            height: 3px;
+            background: transparent;
+            border: none;
+            border-radius: 999px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            background: var(--text-main);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.1s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+        }
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.12);
+            background: #ffffff;
+        }
+        input[type="range"]:focus-visible::-moz-range-thumb {
+            box-shadow: 0 0 0 2px var(--bg-stage), 0 0 0 3.5px var(--accent-steel);
+        }
 
         /* Dual Range Slider */
-        .dual-slider-container { position: relative; width: 100%; height: 22px; margin: 2px 0; }
+        .dual-slider-container { position: relative; width: 100%; height: 20px; margin: 2px 0 6px 0; }
         .dual-slider-track {
             position: absolute;
-            top: 9px;
+            top: 8px;
             left: 0;
             right: 0;
-            height: 4px;
-            background: var(--surface-well);
-            border: 1px solid var(--border-subtle);
+            height: 3px;
+            background: rgba(255, 255, 255, 0.10);
             border-radius: 999px;
         }
         .dual-slider-fill {
             position: absolute;
-            top: 9px;
-            height: 4px;
-            background: var(--accent-green);
+            top: 8px;
+            height: 3px;
+            background: var(--accent-emerald);
             border-radius: 999px;
         }
         .dual-slider-input {
             position: absolute;
-            top: 11px;
+            top: 10px;
             left: 0;
             width: 100%;
             height: 14px;
             -webkit-appearance: none;
+            -moz-appearance: none;
             appearance: none;
             background: none !important;
             border: none !important;
@@ -419,38 +797,40 @@
         .dual-slider-input::-webkit-slider-thumb {
             -webkit-appearance: none;
             pointer-events: auto;
-            width: 13px;
-            height: 13px;
-            background: var(--accent-green);
+            width: 12px;
+            height: 12px;
+            background: var(--text-main);
             border-radius: 50%;
-            border: 2px solid var(--bg-dark);
-            box-shadow: 0 0 0 1px rgba(34, 229, 132, 0.35);
+            border: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.2);
             cursor: pointer;
             z-index: 5;
         }
-
-        /* Standardized Collapsible Sections */
-        details {
-            border-top: 1px solid var(--border-subtle);
-            margin-top: 8px;
+        .dual-slider-input::-moz-range-track {
+            background: transparent;
+            border: none;
         }
-        summary {
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--text-muted);
+        .dual-slider-input::-moz-range-thumb {
+            pointer-events: auto;
+            width: 12px;
+            height: 12px;
+            background: var(--text-main);
+            border-radius: 50%;
+            border: none;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.2);
             cursor: pointer;
-            padding: 6px 0;
-            outline: none;
-            user-select: none;
         }
-        summary:hover { color: var(--text-main); }
+
+        /* =================================================================
+           Collapsible Section Toggles (Hairline, No Nested Boxes)
+           ================================================================= */
+        details { border-top: 1px solid var(--hairline); margin-top: 0; }
+        summary { outline: none; user-select: none; }
 
         details.ui-collapsible {
             display: block;
-            margin-top: 0;
-            border-top: 1px solid var(--border-subtle);
+            margin: 0;
+            border-top: 1px solid var(--hairline);
         }
         details.ui-collapsible.no-top-border { border-top: none; }
         details.ui-collapsible > summary.ui-collapsible-toggle {
@@ -459,300 +839,54 @@
             align-items: center;
             justify-content: space-between;
             padding: 8px 12px;
-            font-family: var(--font-ui);
             font-size: 10px;
             font-weight: 600;
             letter-spacing: 0.06em;
             text-transform: uppercase;
             color: var(--text-muted);
             cursor: pointer;
-            user-select: none;
-            background: var(--surface-header);
+            background: transparent;
             transition: background-color var(--transition), color var(--transition);
         }
         details.ui-collapsible > summary.ui-collapsible-toggle::-webkit-details-marker { display: none; }
         details.ui-collapsible > summary.ui-collapsible-toggle:hover {
             color: var(--text-main);
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.025);
+        }
+        details.ui-collapsible > summary.ui-collapsible-toggle:focus-visible {
+            outline: 1.5px solid var(--accent-steel);
+            outline-offset: -2px;
         }
         details.ui-collapsible > summary.ui-collapsible-toggle::after {
-            content: '▸';
-            font-size: 11px;
-            color: var(--text-dim);
-            transition: transform var(--transition), color var(--transition);
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23768194' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+            transition: transform var(--transition);
+            flex-shrink: 0;
         }
         details.ui-collapsible[open] > summary.ui-collapsible-toggle::after {
             transform: rotate(90deg);
-            color: var(--accent-green);
         }
 
-        /* Standardized Cards & Recessed Wells */
-        .ui-card {
-            background: var(--surface-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 8px 10px;
-        }
-        .ui-well {
-            background: var(--surface-well);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-        }
-
-        /* Controls & Circuit Monitor */
-        .circuit-controls-active {
-            padding: var(--panel-pad);
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        .monitor-controls-group {
-            background: var(--surface-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 8px 10px;
-        }
-        .sim-speed-val {
-            font-family: var(--font-mono);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: var(--radius-xs);
-            border: 1px solid var(--border-subtle);
-            line-height: 1.2;
-        }
-
-        .monitor-inline-controls {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 4px;
-        }
-        .monitor-inline-controls #monitorSpecialSignals,
-        .monitor-inline-controls .monitor-special-row { display: contents; }
-        .monitor-inline-controls .monitor-special-btn {
-            white-space: nowrap;
-            flex: 1 1 auto;
-        }
-
-        .monitor-special-btn {
-            height: 28px;
-            padding: 0 8px;
-            font-size: 10.5px;
-            font-weight: 600;
-            border-radius: var(--radius-sm);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--surface-control);
-            border: 1px solid var(--panel-border);
-            color: var(--text-muted);
-            cursor: pointer;
-            font-family: var(--font-mono);
-            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
-        }
-        .monitor-special-btn.state-low {
-            background: var(--blue-bg);
-            color: var(--accent-blue);
-            border-color: var(--blue-border);
-        }
-        .monitor-special-btn.state-high {
-            background: var(--green-bg);
-            color: var(--accent-green);
-            border-color: var(--green-border);
-        }
-        .monitor-special-btn.state-off-red {
-            background: var(--red-bg);
-            color: var(--accent-red);
-            border-color: var(--red-border);
-        }
-        .monitor-special-btn.state-flipped { color: var(--accent-yellow); }
-
-        .circuit-pins-body { padding: 6px 12px 10px 12px; }
-        .monitor-group-label {
-            font-family: var(--font-ui);
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            margin: 6px 0 4px 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-        }
-        .monitor-group-label:first-child { margin-top: 2px; }
-        .monitor-hex-val {
-            font-family: var(--font-mono);
-            color: var(--text-main);
-            font-size: 11px;
-            font-weight: 500;
-            text-transform: none;
-        }
-
-        .monitor-btn-grid {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            gap: 4px;
-            margin-bottom: 6px;
-        }
-        .monitor-btn {
-            aspect-ratio: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10.5px;
-            font-weight: 600;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-subtle);
-            background: var(--surface-well);
-            color: var(--text-dim);
-            cursor: pointer;
-            font-family: var(--font-mono);
-            transition: background-color 0.1s, border-color 0.1s, color 0.1s;
-        }
-        .monitor-btn:hover { border-color: var(--border-strong); }
-        .monitor-btn.state-low {
-            background: var(--blue-bg);
-            color: var(--accent-blue);
-            border-color: var(--blue-border);
-        }
-        .monitor-btn.state-high {
-            background: var(--orange-bg);
-            color: var(--accent-orange);
-            border-color: var(--orange-border);
-        }
-        .monitor-btn.state-flipped { color: var(--accent-yellow); }
-        .monitor-btn.empty { opacity: 0.2; cursor: default; }
-
-        .waiting-text {
-            padding: 12px;
-            color: var(--text-dim);
-            font-size: 11px;
-            font-family: var(--font-mono);
-            text-align: center;
-        }
-
-        /* Layer Z-Range */
-        .circuit-layer-section {
-            padding: 8px 12px 12px 12px;
-        }
-        .layer-badge {
-            display: inline-flex;
-            align-items: center;
-            font-family: var(--font-mono);
-            font-size: 10px;
-            font-weight: 500;
-            padding: 3px 7px;
-            margin: 2px;
-            background: var(--surface-card);
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-main);
-            cursor: default;
-        }
-        .layer-badge.hidden-layer { opacity: 0.3; background: transparent; }
-        .layer-color { width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; }
-
-        /* System Log */
-        #logContainer {
-            font-family: var(--font-mono);
-            font-size: 11px;
-            white-space: pre-wrap;
-            color: var(--accent-green);
-            margin: 0;
-            line-height: 1.45;
-            background: var(--surface-well);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 8px 10px;
-            min-height: 60px;
-        }
-
-        /* Loading Overlay */
-        #loading {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 14px;
-            font-weight: 600;
-            font-family: var(--font-mono);
-            color: var(--accent-green);
-            pointer-events: none;
-            z-index: 1000;
-            background: var(--surface-panel);
-            backdrop-filter: blur(10px);
-            padding: 14px 28px;
-            border-radius: 999px;
-            border: 1px solid var(--green-border);
-            box-shadow: var(--shadow-panel);
-        }
-
-        /* Help Panel */
-        .help-section-title {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--accent-green);
-            margin-bottom: 6px;
-        }
-        .help-list {
-            margin: 0;
-            padding-left: 16px;
-            color: var(--text-muted);
-            font-size: 11.5px;
-            line-height: 1.65;
-        }
-        .help-list strong { color: var(--text-main); font-weight: 600; }
-        kbd {
-            font-family: var(--font-mono);
-            font-size: 10px;
-            font-weight: 600;
-            color: var(--accent-orange);
-            background: var(--surface-well);
-            border: 1px solid var(--panel-border);
-            border-radius: var(--radius-xs);
-            padding: 1px 5px;
-        }
-
-        /* Tooltips */
-        .instant-tooltip {
-            position: fixed;
-            background: var(--surface-card);
-            color: var(--text-main);
-            padding: 5px 9px;
-            border-radius: var(--radius-sm);
-            font-family: var(--font-mono);
-            font-size: 10.5px;
-            pointer-events: none;
-            z-index: 2000;
-            border: 1px solid var(--panel-border);
-            box-shadow: var(--shadow-panel);
-            display: none;
-            white-space: pre-wrap;
-            max-width: 220px;
-            line-height: 1.4;
-        }
-
-        /* Unified Tables (Bus Log, Listing, ISA) */
+        /* =================================================================
+           Unified Data Tables
+           ================================================================= */
         .ui-table {
             width: 100%;
             border-collapse: collapse;
             font-family: var(--font-mono);
-            font-size: 10px;
+            font-size: 10.5px;
+            font-variant-numeric: tabular-nums;
         }
         .ui-table th {
             position: sticky;
             top: 0;
-            background: var(--surface-card);
-            color: var(--text-muted);
+            background: var(--surface-panel);
+            color: var(--text-dim);
             text-align: left;
-            padding: 4px 6px;
-            border-bottom: 1px solid var(--panel-border);
+            padding: 5px 8px;
+            border-bottom: 1px solid var(--hairline);
             font-family: var(--font-ui);
             font-weight: 600;
             font-size: 9.5px;
@@ -761,293 +895,61 @@
             z-index: 1;
         }
         .ui-table td {
-            padding: 3px 6px;
-            border-bottom: 1px solid var(--border-subtle);
+            padding: 3.5px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.035);
             white-space: nowrap;
         }
         .ui-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
 
-        /* QSPI Pmod Panel */
-        .qspi-status-bar {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .qspi-status-row {
+        /* =================================================================
+           Left Dock Top: smolcpu Assembly
+           ================================================================= */
+        .asm-toolbar {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-        .qspi-badge {
-            font-family: var(--font-mono);
-            font-size: 10px;
-            font-weight: 700;
-            padding: 2px 7px;
-            border-radius: var(--radius-xs);
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            border: 1px solid var(--panel-border);
-            background: var(--surface-well);
-            color: var(--text-muted);
-        }
-        .qspi-badge.chip-flash { color: var(--accent-green); border-color: var(--green-border); background: var(--green-bg); }
-        .qspi-badge.chip-ramA { color: var(--accent-blue); border-color: var(--blue-border); background: var(--blue-bg); }
-        .qspi-badge.chip-ramB { color: var(--accent-orange); border-color: var(--orange-border); background: var(--orange-bg); }
-        .qspi-badge.chip-violation { color: var(--accent-red); border-color: var(--red-border); background: var(--red-bg); }
-
-        .qspi-meta {
-            font-family: var(--font-mono);
-            font-size: 10.5px;
-            color: var(--text-muted);
-        }
-        .qspi-meta strong { color: var(--text-main); }
-
-        .qspi-uo-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            font-family: var(--font-mono);
-            font-size: 11px;
-        }
-        .qspi-mode-badge {
-            font-size: 9.5px;
-            font-weight: 700;
-            padding: 1px 6px;
-            border-radius: var(--radius-xs);
-            border: 1px solid var(--green-border);
-            background: var(--green-bg);
-            color: var(--accent-green);
-        }
-        .qspi-mode-badge.mode-pc {
-            border-color: var(--orange-border);
-            background: var(--orange-bg);
-            color: var(--accent-orange);
-        }
-        .qspi-led-strip { display: flex; align-items: center; gap: 4px; }
-        .qspi-led {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: var(--surface-well);
-            border: 1px solid var(--panel-border);
-            display: inline-block;
-            transition: background-color 0.08s, box-shadow 0.08s;
-        }
-        .qspi-led.on {
-            background: var(--accent-green);
-            border-color: var(--accent-green);
-            box-shadow: 0 0 6px rgba(34, 229, 132, 0.6);
-        }
-        .qspi-led.on.mode-pc {
-            background: var(--accent-orange);
-            border-color: var(--accent-orange);
-            box-shadow: 0 0 6px rgba(245, 158, 66, 0.6);
-        }
-
-        .qspi-pin-strip {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
             gap: 4px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
         }
-        .qspi-pin {
-            background: var(--surface-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 4px 2px;
-            text-align: center;
-            font-family: var(--font-mono);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            min-width: 0;
-        }
-        .qspi-pin.state-high { border-color: var(--orange-border); background: var(--orange-bg); }
-        .qspi-pin.state-low { border-color: var(--blue-border); background: var(--blue-bg); }
-        .qspi-pin.state-cs-active { border-color: var(--green-border); background: var(--green-bg); }
-        .qspi-pin.state-cut { border-color: var(--red-border); background: var(--red-bg); opacity: 0.78; }
-        .qspi-pin-num { font-size: 8px; color: var(--text-dim); line-height: 1; }
-        .qspi-pin-name { font-size: 9.5px; font-weight: 700; color: var(--text-main); line-height: 1.1; white-space: nowrap; }
-        .qspi-pin-sub { font-size: 8px; color: var(--text-muted); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-        .qspi-pin-val { font-size: 9.5px; font-weight: 700; line-height: 1; }
-        .qspi-pin.state-high .qspi-pin-val { color: var(--accent-orange); }
-        .qspi-pin.state-low .qspi-pin-val { color: var(--accent-blue); }
-        .qspi-pin.state-cs-active .qspi-pin-val { color: var(--accent-green); }
-        .qspi-pin-dir { font-size: 8px; color: var(--text-dim); line-height: 1; }
-        .qspi-cut-btn {
-            font-size: 8px;
-            height: 15px;
-            padding: 0 3px;
-            border-radius: var(--radius-xs);
-            font-family: var(--font-mono);
-            background: var(--surface-control);
-            border: 1px solid var(--panel-border);
-            color: var(--text-muted);
-            width: 100%;
-        }
-        .qspi-cut-btn.is-cut {
-            background: var(--red-bg-hover);
-            border-color: var(--red-border);
-            color: var(--accent-red);
-        }
+        .asm-toolbar > button { flex: 1 1 auto; }
+        #btnAsmRun { flex: 1.55 1 auto; }
 
-        .qspi-violation {
-            background: var(--red-bg);
-            border: 1px solid var(--red-border);
-            color: var(--accent-red);
-            font-family: var(--font-mono);
-            font-size: 10.5px;
-            padding: 6px 8px;
-            border-radius: var(--radius-md);
-        }
-
-        .qspi-stats-strip {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            flex-wrap: wrap;
-            font-family: var(--font-mono);
-            font-size: 10px;
-            color: var(--text-muted);
-            padding: 5px 9px;
-        }
-        .qspi-stats-strip strong { color: var(--text-main); }
-
-        .qspi-tabs {
-            display: flex;
-            gap: 4px;
-            padding: 3px;
-            background: var(--surface-well);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-        }
-        .qspi-tab {
-            flex: 1;
-            height: 24px;
-            padding: 0 6px;
-            font-size: 10.5px;
-            font-weight: 600;
-            font-family: var(--font-ui);
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid transparent;
-            border-radius: var(--radius-sm);
-        }
-        .qspi-tab:hover {
-            color: var(--text-main);
-            background: var(--surface-control);
-            border-color: transparent;
-        }
-        .qspi-tab.active {
-            color: var(--accent-green);
-            border-color: var(--green-border);
-            background: var(--green-bg);
-        }
-
-        .qspi-tab-pane {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-height: 0;
-        }
-        .qspi-pane-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            font-family: var(--font-mono);
-            font-size: 10px;
-            color: var(--text-muted);
-        }
-        .qspi-scroll-box {
-            max-height: 145px;
-            overflow-y: auto;
-        }
-
-        .qspi-log-table tr.tx-flash td:nth-child(2) { color: var(--accent-green); font-weight: 600; }
-        .qspi-log-table tr.tx-ramA td:nth-child(2) { color: var(--accent-blue); font-weight: 600; }
-        .qspi-log-table tr.tx-ramB td:nth-child(2) { color: var(--accent-orange); font-weight: 600; }
-        .qspi-log-table tr.tx-cont { background: rgba(34, 229, 132, 0.04); }
-
-        .qspi-hex-grid {
-            font-family: var(--font-mono);
-            font-size: 10px;
-            padding: 5px;
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-        .qspi-hex-row {
-            display: grid;
-            grid-template-columns: 38px repeat(16, 1fr);
-            gap: 1px;
-            align-items: center;
-        }
-        .qspi-hex-addr { color: var(--text-dim); font-size: 9.5px; user-select: none; }
-        .qspi-hex-cell {
-            text-align: center;
-            padding: 1px 0;
-            border-radius: var(--radius-xs);
-            color: var(--text-dim);
-            font-size: 10px;
-            line-height: 1.35;
-            border: 1px solid transparent;
-        }
-        .qspi-hex-cell.nonzero { color: var(--text-main); }
-        .qspi-hex-cell.editable { cursor: pointer; }
-        .qspi-hex-cell.editable:hover { background: var(--blue-bg); border-color: var(--blue-border); color: #fff; }
-        .qspi-hex-cell.is-pc { background: var(--green-bg-hover); border-color: var(--green-border); color: #fff; font-weight: 700; }
-        .qspi-hex-cell.is-write { background: var(--orange-bg); border-color: var(--orange-border); color: #fff; font-weight: 700; }
-        .qspi-hex-cell.is-read { background: var(--blue-bg); border-color: var(--blue-border); color: #fff; font-weight: 700; }
-        .qspi-cell-input {
-            width: 22px !important;
-            padding: 0 1px !important;
-            margin: 0 !important;
-            font-size: 10px !important;
-            text-align: center;
-            background: var(--bg-dark) !important;
-            color: var(--accent-green) !important;
-            border: 1px solid var(--accent-green) !important;
-            border-radius: var(--radius-xs) !important;
-            font-family: var(--font-mono);
-        }
-
-        /* smolcpu Assembly Panel */
-        .asm-actions { display: flex; gap: 4px; flex-wrap: nowrap; }
-        .asm-actions > button { flex: 1 1 auto; }
         .asm-editor-box {
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            background: var(--surface-well);
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
+        }
+        .asm-editor-box:focus-within .asm-editor-wrap {
+            box-shadow: inset 0 0 0 1px rgba(122, 162, 247, 0.26);
         }
         .asm-editor-wrap {
             display: flex;
-            height: 124px;
+            height: 132px;
             min-height: 68px;
             max-height: 460px;
             overflow: hidden;
             font-family: var(--font-mono);
-            font-size: 11px;
-            line-height: 1.45;
+            font-size: 11.5px;
+            line-height: 1.5;
         }
         .asm-line-numbers {
             margin: 0;
-            padding: 6px 6px 6px 8px;
-            background: var(--surface-card);
+            padding: 8px 8px 8px 10px;
+            background: transparent;
             color: var(--text-dim);
-            border-right: 1px solid var(--border-subtle);
+            border-right: 1px solid var(--hairline);
             text-align: right;
             user-select: none;
             overflow: hidden;
-            min-width: 26px;
+            min-width: 30px;
             flex-shrink: 0;
             font-family: inherit;
             font-size: inherit;
             line-height: inherit;
+            font-variant-numeric: tabular-nums;
         }
         .asm-code-stage {
             position: relative;
@@ -1063,7 +965,7 @@
             width: 100%;
             height: 100%;
             margin: 0;
-            padding: 6px 8px;
+            padding: 8px 10px;
             border: none;
             outline: none;
             font-family: inherit;
@@ -1090,8 +992,9 @@
             caret-color: var(--text-main);
             z-index: 2;
         }
+        .asm-editor:focus-visible { outline: none; }
         .asm-editor::selection {
-            background: rgba(88, 166, 255, 0.28);
+            background: rgba(122, 162, 247, 0.26);
             color: transparent;
             -webkit-text-fill-color: transparent;
         }
@@ -1100,24 +1003,56 @@
             -webkit-text-fill-color: var(--text-dim);
         }
 
-        /* Assembly Syntax Highlight Tokens */
-        .tok-comment { color: var(--text-dim); font-style: italic; }
-        .tok-label { color: var(--accent-yellow); font-weight: 700; }
-        .tok-op { color: var(--accent-green); font-weight: 700; }
-        .tok-branch { color: #c084fc; font-weight: 700; }
-        .tok-halt { color: var(--accent-red); font-weight: 700; }
-        .tok-reg { color: var(--accent-blue); font-weight: 600; }
-        .tok-num { color: var(--accent-orange); }
-        .tok-ref { color: var(--accent-yellow); }
+        /* Refined Carbon Studio Syntax Palette (desaturated, crisp) */
+        .tok-comment { color: #5c5c66; font-style: italic; }
+        .tok-label { color: #e5c07b; font-weight: 600; }
+        .tok-op { color: #ededef; font-weight: 600; }
+        .tok-branch { color: #b49be8; font-weight: 600; }
+        .tok-halt { color: #e06c75; font-weight: 600; }
+        .tok-reg { color: #7aa2f7; font-weight: 500; }
+        .tok-num { color: #d4a359; }
+        .tok-ref { color: #e5c07b; }
         .tok-punct { color: var(--text-muted); }
 
-        /* Vertical-only Code Area Resize Handle */
+        /* Integrated VS Code-style Editor Status Strip */
+        .asm-status {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            padding: 4px 12px;
+            border-top: 1px solid var(--hairline);
+            background: var(--surface-chrome);
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .asm-status::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            flex-shrink: 0;
+        }
+        .asm-status.ok { color: var(--text-secondary); }
+        .asm-status.ok::before { background: var(--accent-sage); }
+        .asm-status.err {
+            background: var(--red-bg);
+            color: var(--accent-red);
+            white-space: normal;
+        }
+        .asm-status.err::before { background: var(--accent-red); }
+
+        /* Vertical-only Code Resize Grip */
         .asm-resize-handle {
-            height: 9px;
+            height: 7px;
             flex-shrink: 0;
             cursor: ns-resize;
-            background: var(--surface-card);
-            border-top: 1px solid var(--border-subtle);
+            background: var(--surface-panel);
+            border-top: 1px solid var(--hairline);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1127,344 +1062,955 @@
         }
         .asm-resize-handle::after {
             content: '';
-            width: 34px;
-            height: 3px;
+            width: 28px;
+            height: 2px;
             border-radius: 999px;
-            background: var(--panel-border);
+            background: rgba(255, 255, 255, 0.14);
             transition: background-color var(--transition), width var(--transition);
         }
         .asm-resize-handle:hover,
-        .asm-resize-handle.dragging {
-            background: var(--surface-control);
-        }
+        .asm-resize-handle.dragging { background: var(--surface-elevated); }
         .asm-resize-handle:hover::after,
         .asm-resize-handle.dragging::after {
-            background: var(--accent-green);
-            width: 48px;
+            background: var(--accent-emerald-bright);
+            width: 44px;
         }
 
-        .asm-status {
-            font-family: var(--font-mono);
-            font-size: 10.5px;
-            padding: 5px 8px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-subtle);
-            background: var(--surface-card);
-            color: var(--text-muted);
-            white-space: nowrap;
+        /* Assembled Listing & ISA Reference (single-rail layout: zero nested side-by-side scrollbars) */
+        #asmPanel > .panel-flush {
             overflow: hidden;
-            text-overflow: ellipsis;
         }
-        .asm-status.ok { border-color: var(--green-border); background: var(--green-bg); color: var(--accent-green); }
-        .asm-status.err { border-color: var(--red-border); background: var(--red-bg); color: var(--accent-red); white-space: normal; }
-
+        #asmPanel .panel-flush > .asm-editor-box,
+        #asmPanel .panel-flush > details.ui-collapsible { flex-shrink: 0; }
         .asm-listing-wrap {
-            max-height: 106px;
-            overflow-y: auto;
+            position: relative;
+            flex: 1 1 0%;
+            min-height: 54px;
+            overflow: auto;
+            background: var(--surface-well);
         }
-        .asm-listing-table td:first-child { color: var(--accent-blue); width: 42px; }
-        .asm-listing-table td:nth-child(2) { color: var(--accent-orange); width: 48px; }
+        .asm-listing-table td:first-child { color: var(--text-muted); width: 44px; }
+        .asm-listing-table td:nth-child(2) { color: var(--accent-amber); width: 52px; }
         .asm-listing-table td:nth-child(3) { color: var(--text-main); }
-        .asm-listing-table tr.asm-row-active { background: var(--green-bg); }
-        .asm-listing-table tr.asm-row-active td:first-child { color: var(--accent-green); font-weight: 700; }
-        .asm-listing-table tr.asm-row-active td:nth-child(3) { color: #fff; font-weight: 700; }
+        .asm-listing-table tr.asm-row-active { background: var(--emerald-bg); }
+        .asm-listing-table tr.asm-row-active td:first-child { color: var(--accent-emerald-bright); font-weight: 600; }
+        .asm-listing-table tr.asm-row-active td:nth-child(3) { color: #ffffff; font-weight: 600; }
         .asm-label-tag { color: var(--accent-yellow); margin-right: 4px; }
 
-        .asm-isa-details {
-            border: 1px solid var(--border-subtle) !important;
-            border-radius: var(--radius-md);
-            overflow: hidden;
-            flex-shrink: 0;
-        }
         .asm-isa-body {
-            padding: 0 8px 8px 8px;
+            padding: 0;
             background: var(--surface-well);
-            border-top: 1px solid var(--border-subtle);
-            max-height: 180px;
+            border-top: 1px solid var(--hairline);
+            max-height: 155px;
             overflow-y: auto;
         }
-        .asm-isa-table td:first-child { color: var(--accent-green); white-space: nowrap; }
-        .asm-isa-table td:nth-child(2) { color: var(--accent-orange); white-space: nowrap; }
+        .asm-isa-table th:first-child,
+        .asm-isa-table td:first-child { padding-left: 12px; }
+        .asm-isa-table td:first-child { color: var(--accent-emerald-bright); white-space: nowrap; }
+        .asm-isa-table td:nth-child(2) { color: var(--accent-amber); white-space: nowrap; }
         .asm-isa-note {
             font-family: var(--font-mono);
             font-size: 9.5px;
             color: var(--text-muted);
-            margin-top: 6px;
-            line-height: 1.45;
+            padding: 8px 12px 10px 12px;
+            line-height: 1.5;
         }
         .asm-isa-note strong { color: var(--text-main); }
         .asm-isa-note code {
             color: var(--accent-blue);
-            background: var(--surface-card);
+            background: var(--surface-elevated);
             padding: 1px 4px;
             border-radius: var(--radius-xs);
+        }
+
+        /* =================================================================
+           Left Dock Bottom: QSPI Pmod
+           ================================================================= */
+        .qspi-summary-band {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--hairline);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+        .qspi-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .qspi-badge {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            min-width: 118px;
+            text-align: center;
+            padding: 2px 8px;
+            border-radius: var(--radius-xs);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            border: 1px solid var(--hairline);
+            background: var(--surface-elevated);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .qspi-badge.chip-flash { color: var(--accent-steel); border-color: var(--steel-border); background: var(--steel-bg); }
+        .qspi-badge.chip-ramA { color: var(--accent-brass); border-color: var(--brass-border); background: var(--brass-bg); }
+        .qspi-badge.chip-ramB { color: var(--accent-purple); border-color: rgba(180, 155, 232, 0.35); background: rgba(180, 155, 232, 0.12); }
+        .qspi-badge.chip-violation { color: var(--accent-red); border-color: var(--red-border); background: var(--red-bg); }
+
+        .qspi-meta {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+        .qspi-meta strong { color: var(--text-main); font-weight: 600; }
+
+        .qspi-uo-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+        }
+        .qspi-mode-badge {
+            font-size: 9.5px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--border-default);
+            background: var(--surface-elevated);
+            color: var(--text-secondary);
+        }
+        .qspi-mode-badge.mode-pc {
+            border-color: var(--amber-border);
+            background: var(--amber-bg);
+            color: var(--accent-amber);
+        }
+        .qspi-led-strip { display: flex; align-items: center; gap: 4px; }
+        .qspi-led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--surface-elevated);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            display: inline-block;
+            transition: background-color 0.08s, box-shadow 0.08s;
+        }
+        .qspi-led.on {
+            background: var(--accent-brass);
+            border-color: var(--accent-brass);
+            box-shadow: 0 0 4px rgba(212, 163, 89, 0.45);
+        }
+        .qspi-led.on.mode-pc {
+            background: var(--accent-steel);
+            border-color: var(--accent-steel);
+            box-shadow: 0 0 4px rgba(122, 162, 247, 0.45);
+        }
+
+        /* Compact Hardware Pinout Header Strip (Quiet 0, Vivid 1/CS) */
+        .qspi-pins-band {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
+        }
+        .qspi-pin-strip {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+        }
+        .qspi-pin {
+            background: #17171a;
+            border: 1px solid rgba(255, 255, 255, 0.075);
+            border-radius: var(--radius-sm);
+            padding: 5px 3px 3px 3px;
+            text-align: center;
+            font-family: var(--font-mono);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2px;
+            min-width: 0;
+            user-select: none;
+            transition: background-color 0.08s, border-color 0.08s;
+        }
+        .qspi-pin.state-low {
+            background: #17171a;
+            border-color: rgba(255, 255, 255, 0.075);
+        }
+        .qspi-pin.state-high {
+            background: var(--brass-bg);
+            border-color: var(--brass-border);
+        }
+        .qspi-pin.state-cs-active {
+            background: var(--steel-bg);
+            border-color: var(--steel-border);
+        }
+        .qspi-pin.state-cut {
+            background: var(--red-bg);
+            border-color: var(--red-border);
+            opacity: 0.8;
+        }
+        .qspi-pin-num { display: none; }
+        .qspi-pin-name { font-size: 9.5px; font-weight: 600; color: var(--text-main); line-height: 1.1; white-space: nowrap; }
+        .qspi-pin-sub { font-size: 8px; color: var(--text-muted); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .qspi-pin-val { font-size: 10px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .qspi-pin.state-low .qspi-pin-val { color: #7b7b86; }
+        .qspi-pin.state-high .qspi-pin-val { color: var(--accent-brass); }
+        .qspi-pin.state-cs-active .qspi-pin-val { color: var(--accent-steel); }
+        .qspi-pin-dir { font-size: 7.5px; color: var(--text-dim); line-height: 1; }
+        .qspi-pin-foot {
+            font-size: 7.5px;
+            height: 15px;
+            line-height: 15px;
+            margin-top: 2px;
+            color: var(--text-dim);
+            width: 100%;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .qspi-cut-btn {
+            font-size: 7.5px;
+            height: 15px;
+            padding: 0 2px;
+            margin-top: 2px;
+            border-radius: 2px;
+            font-family: var(--font-mono);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: none;
+            color: var(--text-secondary);
+            width: 100%;
+        }
+        .qspi-cut-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+        }
+        .qspi-cut-btn.is-cut {
+            background: var(--red-bg-hover);
+            border-color: var(--red-border);
+            color: var(--accent-red);
+        }
+
+        .qspi-violation {
+            margin: 6px 12px 0 12px;
+            background: var(--red-bg);
+            border: 1px solid var(--red-border);
+            color: var(--accent-red);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            padding: 5px 8px;
+            border-radius: var(--radius-sm);
+            flex-shrink: 0;
+        }
+
+        /* Stats Hairline Strip */
+        .qspi-stats-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 5px 12px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
+        }
+        .qspi-stats-strip strong { color: var(--text-main); font-weight: 500; }
+
+        /* DevTools-Style Underline Tabs */
+        .qspi-tabs {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 0 10px;
+            background: var(--surface-chrome);
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
+        }
+        .qspi-tab {
+            height: 30px;
+            padding: 0 10px;
+            font-size: 11px;
+            font-weight: 500;
+            font-family: var(--font-ui);
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            box-shadow: none;
+            margin-bottom: -1px;
+        }
+        .qspi-tab:hover {
+            color: var(--text-main);
+            background: transparent;
+            border-color: transparent;
+        }
+        .qspi-tab.active {
+            color: var(--text-main);
+            border-bottom-color: var(--text-main);
+            background: transparent;
+        }
+        .qspi-tab:focus-visible {
+            outline: 1.5px solid var(--accent-steel);
+            outline-offset: -2px;
+        }
+
+        .qspi-tab-pane {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 0%;
+            min-height: 0;
+            background: var(--surface-well);
+        }
+        .qspi-pane-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 5px 12px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+            background: var(--surface-panel);
+            border-bottom: 1px solid var(--hairline);
+            flex-shrink: 0;
+        }
+        .qspi-scroll-box {
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .qspi-log-table tr.tx-flash td:nth-child(2) { color: var(--accent-steel); font-weight: 500; }
+        .qspi-log-table tr.tx-ramA td:nth-child(2) { color: var(--accent-brass); font-weight: 500; }
+        .qspi-log-table tr.tx-ramB td:nth-child(2) { color: var(--accent-purple); font-weight: 500; }
+        .qspi-log-table tr.tx-cont { background: rgba(122, 162, 247, 0.04); }
+        .tx-pair-tag { color: var(--accent-steel); opacity: 0.85; font-size: 9.5px; }
+
+        .qspi-hex-grid {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            padding: 6px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .qspi-hex-row {
+            display: grid;
+            grid-template-columns: 38px repeat(16, 1fr);
+            gap: 1px;
+            align-items: center;
+        }
+        .qspi-hex-addr { color: var(--text-dim); font-size: 9.5px; user-select: none; }
+        .qspi-hex-cell {
+            text-align: center;
+            padding: 1.5px 0;
+            border-radius: var(--radius-xs);
+            color: var(--text-dim);
+            font-size: 10px;
+            line-height: 1.3;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+        .qspi-hex-cell.nonzero { color: var(--text-main); }
+        .qspi-hex-cell.editable { cursor: pointer; }
+        .qspi-hex-cell.editable:hover { background: var(--blue-bg); border-color: var(--blue-border); color: #fff; }
+        .qspi-hex-cell.is-pc { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--accent-emerald-bright); font-weight: 600; }
+        .qspi-hex-cell.is-write { background: var(--amber-bg); border-color: var(--amber-border); color: var(--accent-amber); font-weight: 600; }
+        .qspi-hex-cell.is-read { background: var(--blue-bg); border-color: var(--blue-border); color: var(--accent-blue); font-weight: 600; }
+        .qspi-cell-input {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px !important;
+            padding: 0 1px !important;
+            margin: 0 !important;
+            font-size: 10px !important;
+            text-align: center;
+            background: var(--bg-stage) !important;
+            color: var(--accent-steel) !important;
+            border: 1px solid var(--accent-steel) !important;
+            border-radius: var(--radius-xs) !important;
+            font-family: var(--font-mono);
+            outline: none;
+            caret-color: var(--text-main);
+        }
+        .qspi-cell-input:focus-visible { outline: none; }
+
+        /* =================================================================
+           Right Dock: Controls and Circuit Monitor
+           ================================================================= */
+        .circuit-controls-active {
+            flex-shrink: 0;
+            border-bottom: 1px solid var(--hairline);
+        }
+        .monitor-controls-group {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--hairline);
+        }
+        .monitor-controls-group:last-child { border-bottom: none; }
+
+        .sim-speed-val {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            padding: 1px 6px;
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--hairline);
+            color: var(--text-muted);
+            background: var(--surface-well);
+        }
+        .sim-speed-val.btn-active {
+            color: var(--text-main) !important;
+            border-color: var(--border-default) !important;
+            background: var(--surface-control) !important;
+        }
+
+        .monitor-inline-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .monitor-inline-controls #monitorSpecialSignals,
+        .monitor-inline-controls .monitor-special-row { display: contents; }
+        .monitor-inline-controls .monitor-special-btn {
+            white-space: nowrap;
+            flex: 1 1 auto;
+        }
+
+        .monitor-special-btn {
+            height: 26px;
+            padding: 0 8px;
+            font-size: 10.5px;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface-well);
+            border: 1px solid var(--hairline);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-family: var(--font-mono);
+            box-shadow: none;
+            user-select: none;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+        }
+        .monitor-special-btn:hover { border-color: var(--border-strong); color: var(--text-main); }
+        .monitor-special-btn.state-low {
+            background: var(--surface-well);
+            color: var(--text-muted);
+            border-color: var(--hairline);
+        }
+        .monitor-special-btn.state-high {
+            background: var(--surface-active);
+            color: var(--text-main);
+            border-color: var(--border-strong);
+        }
+        .monitor-special-btn.state-off-red {
+            background: var(--red-bg);
+            color: var(--accent-red);
+            border-color: var(--red-border);
+        }
+        .monitor-special-btn.state-flipped { color: var(--accent-yellow); }
+
+        .circuit-pins-body { padding: 4px 12px 12px 12px; }
+        .monitor-group-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin: 8px 0 4px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .monitor-group-label:first-child { margin-top: 2px; }
+        .monitor-hex-val {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--text-secondary);
+            font-size: 10.5px;
+            font-weight: 500;
+            text-transform: none;
+        }
+
+        /* Quiet Logic-0 / Warm Amber Logic-1 Pin Matrix */
+        .monitor-btn-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+        .monitor-btn {
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10.5px;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.075);
+            background: #17171a;
+            color: #787882;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            user-select: none;
+            transition: background-color 0.08s, border-color 0.08s, color 0.08s;
+        }
+        .monitor-btn:hover { border-color: var(--border-strong); color: var(--text-main); }
+        .monitor-btn.state-low {
+            background: #17171a;
+            color: #787882;
+            border-color: rgba(255, 255, 255, 0.075);
+        }
+        .monitor-btn.state-high {
+            background: var(--brass-bg);
+            color: var(--accent-brass);
+            border-color: var(--brass-border);
+            font-weight: 600;
+        }
+        .monitor-btn.state-flipped { color: var(--accent-yellow); }
+        .monitor-btn.empty { opacity: 0.2; cursor: default; }
+
+        .waiting-text {
+            padding: 14px;
+            color: var(--text-dim);
+            font-size: 11px;
+            font-family: var(--font-mono);
+            text-align: center;
+        }
+
+        /* Layer Z-Range */
+        .circuit-layer-section { padding: 6px 12px 12px 12px; }
+        #layerList {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+        .layer-badge {
+            display: inline-flex;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 9.5px;
+            font-weight: 500;
+            padding: 4px 6px;
+            margin: 0;
+            background: #17171a;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.075);
+            color: var(--text-secondary);
+            cursor: default;
+            user-select: none;
+            transition: opacity var(--transition);
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .layer-badge.hidden-layer { opacity: 0.24; background: transparent; }
+        .layer-color { width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; flex-shrink: 0; }
+
+        /* =================================================================
+           Floating Overlays (System Log, Help, Loading, Tooltips)
+           ================================================================= */
+        #logContainer {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            white-space: pre-wrap;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.5;
+            background: var(--surface-well);
+            border: 1px solid var(--hairline);
+            border-radius: var(--radius-md);
+            padding: 8px 10px;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: 500;
+            font-family: var(--font-mono);
+            color: var(--text-main);
+            pointer-events: none;
+            z-index: 300;
+            background: rgba(20, 20, 22, 0.94);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 999px;
+            border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-float);
+        }
+
+        .help-section { padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
+        .help-section:last-child { border-bottom: none; }
+        .help-section-title {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .help-list {
+            margin: 0;
+            padding-left: 15px;
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            line-height: 1.7;
+        }
+        .help-list strong { color: var(--text-main); font-weight: 500; }
+        .help-list code {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            color: var(--accent-steel);
+            background: var(--surface-well);
+            border: 1px solid var(--hairline);
+            padding: 1px 5px;
+            border-radius: var(--radius-xs);
+        }
+        kbd {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-main);
+            background: var(--surface-well);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-xs);
+            padding: 1px 5px;
+        }
+
+        .instant-tooltip {
+            position: fixed;
+            background: var(--surface-elevated);
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            pointer-events: none;
+            z-index: 2000;
+            border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-float);
+            display: none;
+            white-space: pre-wrap;
+            max-width: 220px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 1140px) {
+            :root {
+                --left-dock-w: 392px;
+                --right-dock-w: 274px;
+            }
         }
     </style>
 </head>
 <body>
     <div id="tooltip" class="instant-tooltip"></div>
-    <div id="loading">Loading...</div>
-    <canvas id="glcanvas"></canvas>
 
-    <div id="topMenu">
-        <button id="toggleMonitorBtn" class="btn-sm btn-active">Controls &amp; Circuit Monitor</button>
-        <button id="toggleQspiBtn" class="btn-sm btn-inactive">QSPI Pmod</button>
-        <button id="toggleAsmBtn" class="btn-sm btn-inactive">Assembly</button>
-        <button id="toggleLogBtn" class="btn-sm btn-inactive">Log</button>
-        <button id="toggleHelpBtn" class="btn-sm btn-inactive">Help</button>
-    </div>
+    <!-- Top Workbench Header -->
+    <header id="topBar">
+        <div class="brand">
+            <span class="brand-title">smolcpu simulator</span>
+        </div>
 
-    <div id="circuitMonitor" class="panel">
-        <div class="panel-header">
-            <span>Controls and Circuit Monitor</span>
-            <button id="close-circuitMonitor" class="btn-close">×</button>
-        </div>
-        <div id="circuitControls" class="circuit-controls-active hidden">
-            <div class="monitor-controls-group">
-                <div class="flex flex-between flex-center mb-1">
-                    <label class="m-0">Speed</label>
-                    <span id="simSpeedLabel" class="sim-speed-val btn-inactive">READY</span>
-                </div>
-                <div class="flex flex-center flex-gap-med">
-                    <button id="btnPlayPause" class="btn-sm btn-play">▶</button>
-                    <input type="range" id="simSpeed" min="1" max="100" value="50" class="flex-1 m-0">
-                </div>
-            </div>
-            <div class="monitor-controls-group">
-                <div class="monitor-inline-controls">
-                    <button id="autoClockToggle" class="monitor-special-btn state-high">Auto Clock</button>
-                    <div id="monitorSpecialSignals"></div>
-                </div>
-            </div>
-        </div>
-        <div class="panel-scroll-sections">
-            <details class="ui-collapsible no-top-border" open>
-                <summary class="ui-collapsible-toggle"><span>Pins &amp; Signals</span></summary>
-                <div id="circuitMonitorContent" class="circuit-pins-body">
-                    <div class="waiting-text">Waiting for netlist...</div>
-                </div>
-            </details>
-            <details class="ui-collapsible" open>
-                <summary class="ui-collapsible-toggle"><span>Layer Z-Range</span></summary>
-                <div class="circuit-layer-section">
-                    <div class="dual-slider-container">
-                        <div class="dual-slider-track"></div>
-                        <div class="dual-slider-fill" id="layerRangeFill"></div>
-                        <input type="range" class="dual-slider-input" id="layerMinIdx" min="0" max="1" value="0">
-                        <input type="range" class="dual-slider-input" id="layerMaxIdx" min="0" max="1" value="1">
-                    </div>
-                    <div id="layerList" class="flex flex-wrap mt-2"></div>
-                </div>
-            </details>
-        </div>
-    </div>
+        <nav id="topMenu" aria-label="Workspace panels">
+            <button id="toggleAsmBtn" class="btn-sm btn-inactive">Assembly</button>
+            <button id="toggleQspiBtn" class="btn-sm btn-inactive">QSPI Pmod</button>
+            <button id="toggleMonitorBtn" class="btn-sm btn-active">Controls &amp; Circuit Monitor</button>
+            <button id="toggleLogBtn" class="btn-sm btn-inactive">Log</button>
+            <button id="toggleHelpBtn" class="btn-sm btn-inactive">Help</button>
+        </nav>
+    </header>
 
-    <div id="logPanel" class="panel">
-        <div class="panel-header">
-            <span>System Log</span>
-            <button id="close-logPanel" class="btn-close">×</button>
-        </div>
-        <div class="panel-content">
-            <pre id="logContainer"></pre>
-        </div>
-    </div>
-
-    <div id="helpPanel" class="panel hidden">
-        <div class="panel-header">
-            <span>Help &amp; Navigation</span>
-            <button id="close-helpPanel" class="btn-close">×</button>
-        </div>
-        <div class="panel-content panel-body-stack">
-            <div class="ui-card">
-                <div class="help-section-title">Camera Navigation</div>
-                <ul class="help-list">
-                    <li><strong>Left Click + Drag / Cmd + Swipe:</strong> Pan camera</li>
-                    <li><strong>Right Click + Drag / Shift + Drag:</strong> Rotate camera</li>
-                    <li><strong>Scroll / Pinch / Middle Drag:</strong> Zoom in &amp; out</li>
-                </ul>
-            </div>
-            <div class="ui-card">
-                <div class="help-section-title">Keyboard Shortcuts</div>
-                <ul class="help-list">
-                    <li><kbd>Space</kbd> Step simulation one wave</li>
-                    <li><kbd>C</kbd> Toggle clock signal (<code>clk</code>)</li>
-                    <li><kbd>Cmd</kbd>+<kbd>Enter</kbd> Assemble &amp; Run in editor</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <div id="asmPanel" class="panel hidden">
-        <div class="panel-header">
-            <span>smolcpu Assembly</span>
-            <div class="flex flex-center flex-gap-small">
-                <select id="asmPresetSelect" class="ui-select asm-preset-select" title="Load preset program"></select>
-                <button id="close-asmPanel" class="btn-close">×</button>
-            </div>
-        </div>
-        <div class="panel-content panel-body-stack">
-            <div class="asm-actions">
-                <button id="btnAsmRun" class="btn-xs btn-success" title="Assemble, flash, reset CPU, and run (Cmd/Ctrl+Enter)">▶ Assemble &amp; Run</button>
-                <button id="btnAsmFlash" class="btn-xs" title="Assemble and flash into W25Q128 without running">Flash</button>
-                <button id="btnAsmStepInst" class="btn-xs" title="Execute one full instruction">Step Inst</button>
-                <button id="btnAsmStepClk" class="btn-xs" title="Advance simulation by 10 clock cycles">+10 Clk</button>
-                <button id="btnAsmReset" class="btn-xs btn-danger" title="Reset CPU (preserves RAM)">Reset</button>
-            </div>
-            <div class="asm-editor-box ui-well">
-                <div id="asmEditorWrap" class="asm-editor-wrap">
-                    <pre id="asmLineNumbers" class="asm-line-numbers" aria-hidden="true">1</pre>
-                    <div class="asm-code-stage">
-                        <pre id="asmHighlight" class="asm-highlight" aria-hidden="true"></pre>
-                        <textarea id="asmEditor" class="asm-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="; Write smolcpu assembly here..."></textarea>
-                    </div>
-                </div>
-                <div id="asmResizeHandle" class="asm-resize-handle" title="Drag vertically to resize code area"></div>
-            </div>
-            <div id="asmStatus" class="asm-status">Ready</div>
-            <div id="asmListing" class="asm-listing-wrap ui-well">
-                <table class="ui-table asm-listing-table">
-                    <thead>
-                        <tr><th>PC</th><th>HEX</th><th>ASM</th></tr>
-                    </thead>
-                    <tbody id="asmListingBody"></tbody>
-                </table>
-            </div>
-            <details class="ui-collapsible asm-isa-details">
-                <summary class="ui-collapsible-toggle"><span>smolcpu ISA Quick Reference (R0–R3, Z/C)</span></summary>
-                <div class="asm-isa-body">
-                    <table class="ui-table asm-isa-table">
-                        <thead>
-                            <tr><th>Instruction</th><th>Enc</th><th>Effect</th><th>Flags</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td>ADD Rd, Rs</td><td>00ds</td><td>Rd ← Rd + Rs (mod 256)</td><td>Z, C</td></tr>
-                            <tr><td>SUB Rd, Rs</td><td>01ds</td><td>Rd ← Rd − Rs (mod 256)</td><td>Z, C</td></tr>
-                            <tr><td>AND Rd, Rs</td><td>02ds</td><td>Rd ← Rd &amp; Rs</td><td>Z</td></tr>
-                            <tr><td>OR Rd, Rs</td><td>03ds</td><td>Rd ← Rd | Rs</td><td>Z</td></tr>
-                            <tr><td>XOR Rd, Rs</td><td>04ds</td><td>Rd ← Rd ^ Rs</td><td>Z</td></tr>
-                            <tr><td>MOV Rd, Rs</td><td>05ds</td><td>Rd ← Rs (paired fetch)</td><td>—</td></tr>
-                            <tr><td>CMP Rd, Rs</td><td>06ds</td><td>Test Rd − Rs</td><td>Z, C</td></tr>
-                            <tr><td>SHR Rd</td><td>07d0</td><td>Logical right shift by 1</td><td>Z, C</td></tr>
-                            <tr><td>LDI Rd, kk</td><td>1dkk</td><td>Rd ← kk (paired fetch)</td><td>—</td></tr>
-                            <tr><td>ADDI Rd, kk</td><td>2dkk</td><td>Rd ← Rd + kk (mod 256)</td><td>Z, C</td></tr>
-                            <tr><td>CMPI Rd, kk</td><td>3dkk</td><td>Test Rd − kk</td><td>Z, C</td></tr>
-                            <tr><td>LD Rd, [kk]</td><td>4dkk</td><td>Rd ← RAM_A[kk]</td><td>—</td></tr>
-                            <tr><td>ST Rd, [kk]</td><td>5dkk</td><td>RAM_A[kk] ← Rd</td><td>—</td></tr>
-                            <tr><td>LD Rd, [Rs]</td><td>60ds</td><td>Rd ← RAM_A[Rs]</td><td>—</td></tr>
-                            <tr><td>ST Rd, [Rs]</td><td>61ds</td><td>RAM_A[Rs] ← Rd</td><td>—</td></tr>
-                            <tr><td>IN Rd</td><td>62d0</td><td>Rd ← ui_in[7:0]</td><td>—</td></tr>
-                            <tr><td>OUT Rd</td><td>63d0</td><td>OUT ← Rd (paired fetch)</td><td>—</td></tr>
-                            <tr><td>HLT</td><td>6400</td><td>Halt CPU until reset</td><td>—</td></tr>
-                            <tr><td>JMP ttt</td><td>8ttt</td><td>PC ← ttt (12-bit word)</td><td>—</td></tr>
-                            <tr><td>JZ / JNZ ttt</td><td>9/Attt</td><td>Jump if Z=1 / Z=0</td><td>—</td></tr>
-                            <tr><td>JC / JNC ttt</td><td>B/Cttt</td><td>Jump if C=1 / C=0</td><td>—</td></tr>
-                        </tbody>
-                    </table>
-                    <div class="asm-isa-note">
-                        Regs: <strong>R0–R3</strong> (8-bit). Flags: <strong>Z</strong> (zero), <strong>C</strong> (carry / no-borrow ≥).<br>
-                        Flash: words <code>000–FFF</code> at byte <code>PC×2</code> (MSB first). Data: RAM A <code>00–FF</code>.
-                    </div>
-                </div>
-            </details>
-        </div>
-    </div>
-
-    <div id="qspiPanel" class="panel hidden">
-        <div class="panel-header">
-            <span>QSPI Pmod <span class="panel-header-sub">W25Q128 + 2× APS6404L</span></span>
-            <div class="flex flex-center flex-gap-small">
-                <button id="qspiEnableBtn" class="btn-xs btn-inactive">Disconnected</button>
-                <button id="close-qspiPanel" class="btn-close">×</button>
-            </div>
-        </div>
-        <div class="panel-content panel-body-stack">
-            <div class="ui-card qspi-status-bar">
-                <div class="qspi-status-row">
+    <!-- Main Split Workbench -->
+    <main id="workspace">
+        <!-- Left Dock: Assembly + QSPI Pmod -->
+        <aside id="leftDock">
+            <section id="asmPanel" class="panel panel-docked hidden">
+                <div class="panel-header">
+                    <span class="panel-title">smolcpu Assembly</span>
                     <div class="flex flex-center flex-gap-small">
-                        <span id="qspiActiveChip" class="qspi-badge">IDLE</span>
-                        <span class="qspi-meta">CLK <strong id="qspiCycles">0</strong></span>
+                        <button type="button" id="asmPresetSelect" class="ui-select-trigger asm-preset-select" data-tooltip="Load preset program"></button>
+                        <button id="close-asmPanel" class="btn-close" aria-label="Close Assembly"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
                     </div>
+                </div>
+                <div class="asm-toolbar">
+                    <button id="btnAsmRun" class="btn-xs btn-success" data-tooltip="Assemble, flash, reset CPU, and run (Cmd/Ctrl+Enter)"><svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 2.1v7.8a.5.5 0 0 0 .76.43l6.5-3.9a.5.5 0 0 0 0-.86l-6.5-3.9A.5.5 0 0 0 3 2.1z"/></svg>Assemble &amp; Run</button>
+                    <button id="btnAsmFlash" class="btn-xs" data-tooltip="Assemble and flash into W25Q128 without running">Flash</button>
+                    <button id="btnAsmStepInst" class="btn-xs" data-tooltip="Execute one full instruction">Step Inst</button>
+                    <button id="btnAsmStepClk" class="btn-xs" data-tooltip="Advance simulation by 10 clock cycles">+10 Clk</button>
+                    <button id="btnAsmReset" class="btn-xs btn-danger" data-tooltip="Reset CPU (preserves RAM)">Reset</button>
+                </div>
+                <div class="panel-flush flex flex-col">
+                    <div class="asm-editor-box">
+                        <div id="asmEditorWrap" class="asm-editor-wrap">
+                            <pre id="asmLineNumbers" class="asm-line-numbers" aria-hidden="true">1</pre>
+                            <div class="asm-code-stage">
+                                <pre id="asmHighlight" class="asm-highlight" aria-hidden="true"></pre>
+                                <textarea id="asmEditor" class="asm-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="; Write smolcpu assembly here..."></textarea>
+                            </div>
+                        </div>
+                        <div id="asmStatus" class="asm-status">Ready</div>
+                        <div id="asmResizeHandle" class="asm-resize-handle" data-tooltip="Drag vertically to resize code area"></div>
+                    </div>
+
+                    <div id="asmListing" class="asm-listing-wrap">
+                        <table class="ui-table asm-listing-table">
+                            <thead>
+                                <tr><th>PC</th><th>HEX</th><th>ASM</th></tr>
+                            </thead>
+                            <tbody id="asmListingBody"></tbody>
+                        </table>
+                    </div>
+
+                    <details class="ui-collapsible">
+                        <summary class="ui-collapsible-toggle"><span>smolcpu ISA Quick Reference (R0–R3, Z/C)</span></summary>
+                        <div class="asm-isa-body">
+                            <table class="ui-table asm-isa-table">
+                                <thead>
+                                    <tr><th>Instruction</th><th>Enc</th><th>Effect</th><th>Flags</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>ADD Rd, Rs</td><td>00ds</td><td>Rd ← Rd + Rs (mod 256)</td><td>Z, C</td></tr>
+                                    <tr><td>SUB Rd, Rs</td><td>01ds</td><td>Rd ← Rd − Rs (mod 256)</td><td>Z, C</td></tr>
+                                    <tr><td>AND Rd, Rs</td><td>02ds</td><td>Rd ← Rd &amp; Rs</td><td>Z</td></tr>
+                                    <tr><td>OR Rd, Rs</td><td>03ds</td><td>Rd ← Rd | Rs</td><td>Z</td></tr>
+                                    <tr><td>XOR Rd, Rs</td><td>04ds</td><td>Rd ← Rd ^ Rs</td><td>Z</td></tr>
+                                    <tr><td>MOV Rd, Rs</td><td>05ds</td><td>Rd ← Rs (paired fetch)</td><td>—</td></tr>
+                                    <tr><td>CMP Rd, Rs</td><td>06ds</td><td>Test Rd − Rs</td><td>Z, C</td></tr>
+                                    <tr><td>SHR Rd</td><td>07d0</td><td>Logical right shift by 1</td><td>Z, C</td></tr>
+                                    <tr><td>LDI Rd, kk</td><td>1dkk</td><td>Rd ← kk (paired fetch)</td><td>—</td></tr>
+                                    <tr><td>ADDI Rd, kk</td><td>2dkk</td><td>Rd ← Rd + kk (mod 256)</td><td>Z, C</td></tr>
+                                    <tr><td>CMPI Rd, kk</td><td>3dkk</td><td>Test Rd − kk</td><td>Z, C</td></tr>
+                                    <tr><td>LD Rd, [kk]</td><td>4dkk</td><td>Rd ← RAM_A[kk]</td><td>—</td></tr>
+                                    <tr><td>ST Rd, [kk]</td><td>5dkk</td><td>RAM_A[kk] ← Rd</td><td>—</td></tr>
+                                    <tr><td>LD Rd, [Rs]</td><td>60ds</td><td>Rd ← RAM_A[Rs]</td><td>—</td></tr>
+                                    <tr><td>ST Rd, [Rs]</td><td>61ds</td><td>RAM_A[Rs] ← Rd</td><td>—</td></tr>
+                                    <tr><td>IN Rd</td><td>62d0</td><td>Rd ← ui_in[7:0]</td><td>—</td></tr>
+                                    <tr><td>OUT Rd</td><td>63d0</td><td>OUT ← Rd (paired fetch)</td><td>—</td></tr>
+                                    <tr><td>HLT</td><td>6400</td><td>Halt CPU until reset</td><td>—</td></tr>
+                                    <tr><td>JMP ttt</td><td>8ttt</td><td>PC ← ttt (12-bit word)</td><td>—</td></tr>
+                                    <tr><td>JZ / JNZ ttt</td><td>9/Attt</td><td>Jump if Z=1 / Z=0</td><td>—</td></tr>
+                                    <tr><td>JC / JNC ttt</td><td>B/Cttt</td><td>Jump if C=1 / C=0</td><td>—</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="asm-isa-note">
+                                Regs: <strong>R0–R3</strong> (8-bit). Flags: <strong>Z</strong> (zero), <strong>C</strong> (carry / no-borrow ≥).<br>
+                                Flash: words <code>000–FFF</code> at byte <code>PC×2</code> (MSB first). Data: RAM A <code>00–FF</code>.
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <div id="leftDockSplitter" class="hidden" data-tooltip="Drag to resize Assembly / QSPI Pmod"></div>
+
+            <section id="qspiPanel" class="panel panel-docked hidden">
+                <div class="panel-header">
+                    <span class="panel-title">QSPI Pmod <span class="panel-subtitle">W25Q128 · 2× APS6404L</span></span>
                     <div class="flex flex-center flex-gap-small">
-                        <button id="qspiHaltBtn" class="btn-xs btn-inactive" title="Toggle IN6_HALT (ui_in[6]): boundary halt">IN6 HALT</button>
-                        <button id="qspiDebugBtn" class="btn-xs btn-inactive" title="Toggle IN7_DEBUG (ui_in[7]): show PC[7:0] on uo_out">IN7 DBG</button>
+                        <button id="qspiEnableBtn" class="btn-xs btn-inactive" data-tooltip="Connect or disconnect QSPI Pmod on uio[7:0]">Disconnected</button>
+                        <button id="close-qspiPanel" class="btn-close" aria-label="Close QSPI Pmod"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
                     </div>
                 </div>
-                <div id="qspiUoOut" class="qspi-uo-bar"></div>
-            </div>
 
-            <div id="qspiPinStrip" class="qspi-pin-strip"></div>
-
-            <div id="qspiViolationBanner" class="qspi-violation hidden"></div>
-
-            <div class="ui-card qspi-stats-strip">
-                <span>Flash: <strong id="qspiStatFlash">0</strong> (<span id="qspiStatPaired">0</span> paired)</span>
-                <span>RAM A: <strong id="qspiStatRamA">0R / 0W</strong></span>
-                <span>RAM B: <strong id="qspiStatRamB">0R / 0W</strong></span>
-            </div>
-
-            <div class="qspi-tabs">
-                <button class="qspi-tab active" data-qspi-tab="log">Bus Log</button>
-                <button class="qspi-tab" data-qspi-tab="flash">Flash</button>
-                <button class="qspi-tab" data-qspi-tab="ramA">RAM A</button>
-                <button class="qspi-tab" data-qspi-tab="ramB">RAM B</button>
-            </div>
-
-            <div id="qspiTabLog" class="qspi-tab-pane">
-                <div class="qspi-pane-toolbar">
-                    <span id="qspiLogSummary">0 transactions</span>
-                    <button id="btnQspiClearLog" class="btn-xs">Clear Log</button>
+                <div class="qspi-summary-band">
+                    <div class="qspi-status-row">
+                        <div class="flex flex-center flex-gap-small">
+                            <span id="qspiActiveChip" class="qspi-badge">IDLE</span>
+                            <span class="qspi-meta">CLK <strong id="qspiCycles">0</strong></span>
+                        </div>
+                        <div class="flex flex-center flex-gap-small">
+                            <button id="qspiHaltBtn" class="btn-xs btn-inactive" data-tooltip="Toggle IN6_HALT (ui_in[6]): boundary halt">IN6 HALT</button>
+                            <button id="qspiDebugBtn" class="btn-xs btn-inactive" data-tooltip="Toggle IN7_DEBUG (ui_in[7]): show PC[7:0] on uo_out">IN7 DBG</button>
+                        </div>
+                    </div>
+                    <div id="qspiUoOut" class="qspi-uo-bar"></div>
                 </div>
-                <div class="qspi-scroll-box ui-well">
-                    <table class="ui-table qspi-log-table">
-                        <thead>
-                            <tr><th>Cyc</th><th>Chip</th><th>Cmd</th><th>Addr</th><th>Data</th><th>Decoded</th></tr>
-                        </thead>
-                        <tbody id="qspiLogBody"></tbody>
-                    </table>
-                </div>
-            </div>
 
-            <div id="qspiTabFlash" class="qspi-tab-pane hidden">
-                <div class="qspi-pane-toolbar">
-                    <span id="qspiFlashInfo">0 bytes loaded</span>
-                    <div>
-                        <input type="file" id="qspiFlashFileInput" accept=".bin,.rom,.img,*" class="hidden">
-                        <button id="btnQspiLoadBin" class="btn-xs">Load .bin</button>
+                <div class="qspi-pins-band">
+                    <div id="qspiPinStrip" class="qspi-pin-strip"></div>
+                </div>
+
+                <div id="qspiViolationBanner" class="qspi-violation hidden"></div>
+
+                <div class="qspi-stats-strip">
+                    <span>Flash <strong id="qspiStatFlash">0</strong> (<span id="qspiStatPaired">0</span> pair)</span>
+                    <span>RAM A <strong id="qspiStatRamA">0R / 0W</strong></span>
+                    <span>RAM B <strong id="qspiStatRamB">0R / 0W</strong></span>
+                </div>
+
+                <div class="qspi-tabs">
+                    <button class="qspi-tab active" data-qspi-tab="log">Bus Log</button>
+                    <button class="qspi-tab" data-qspi-tab="flash">Flash</button>
+                    <button class="qspi-tab" data-qspi-tab="ramA">RAM A</button>
+                    <button class="qspi-tab" data-qspi-tab="ramB">RAM B</button>
+                </div>
+
+                <div id="qspiTabLog" class="qspi-tab-pane">
+                    <div class="qspi-pane-toolbar">
+                        <span id="qspiLogSummary">0 transactions</span>
+                        <button id="btnQspiClearLog" class="btn-xs">Clear</button>
+                    </div>
+                    <div class="qspi-scroll-box">
+                        <table class="ui-table qspi-log-table">
+                            <thead>
+                                <tr><th>Cyc</th><th>Chip</th><th>Cmd</th><th>Addr</th><th>Data</th><th>Decoded</th></tr>
+                            </thead>
+                            <tbody id="qspiLogBody"></tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="qspi-scroll-box ui-well">
-                    <div id="qspiFlashDump" class="qspi-hex-grid"></div>
-                </div>
-            </div>
 
-            <div id="qspiTabRamA" class="qspi-tab-pane hidden">
-                <div class="qspi-pane-toolbar">
-                    <div class="flex flex-center flex-gap-small">
-                        <span>Page</span>
-                        <select id="qspiRamAPageSelect" class="ui-select qspi-page-select"></select>
+                <div id="qspiTabFlash" class="qspi-tab-pane hidden">
+                    <div class="qspi-pane-toolbar">
+                        <span id="qspiFlashInfo">0 bytes loaded</span>
+                        <div>
+                            <input type="file" id="qspiFlashFileInput" accept=".bin,.rom,.img,*" class="hidden">
+                            <button id="btnQspiLoadBin" class="btn-xs">Load .bin</button>
+                        </div>
                     </div>
-                    <button id="btnQspiClearRamA" class="btn-xs btn-danger">Clear RAM A</button>
-                </div>
-                <div class="qspi-scroll-box ui-well">
-                    <div id="qspiRamADump" class="qspi-hex-grid"></div>
-                </div>
-            </div>
-
-            <div id="qspiTabRamB" class="qspi-tab-pane hidden">
-                <div class="qspi-pane-toolbar">
-                    <div class="flex flex-center flex-gap-small">
-                        <span>Page</span>
-                        <select id="qspiRamBPageSelect" class="ui-select qspi-page-select"></select>
+                    <div class="qspi-scroll-box">
+                        <div id="qspiFlashDump" class="qspi-hex-grid"></div>
                     </div>
-                    <button id="btnQspiClearRamB" class="btn-xs btn-danger">Clear RAM B</button>
                 </div>
-                <div class="qspi-scroll-box ui-well">
-                    <div id="qspiRamBDump" class="qspi-hex-grid"></div>
+
+                <div id="qspiTabRamA" class="qspi-tab-pane hidden">
+                    <div class="qspi-pane-toolbar">
+                        <div class="flex flex-center flex-gap-small">
+                            <span>Page</span>
+                            <button type="button" id="qspiRamAPageSelect" class="ui-select-trigger qspi-page-select" aria-label="Select RAM A page"></button>
+                        </div>
+                        <button id="btnQspiClearRamA" class="btn-xs btn-danger">Clear RAM A</button>
+                    </div>
+                    <div class="qspi-scroll-box">
+                        <div id="qspiRamADump" class="qspi-hex-grid"></div>
+                    </div>
+                </div>
+
+                <div id="qspiTabRamB" class="qspi-tab-pane hidden">
+                    <div class="qspi-pane-toolbar">
+                        <div class="flex flex-center flex-gap-small">
+                            <span>Page</span>
+                            <button type="button" id="qspiRamBPageSelect" class="ui-select-trigger qspi-page-select" aria-label="Select RAM B page"></button>
+                        </div>
+                        <button id="btnQspiClearRamB" class="btn-xs btn-danger">Clear RAM B</button>
+                    </div>
+                    <div class="qspi-scroll-box">
+                        <div id="qspiRamBDump" class="qspi-hex-grid"></div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Center Stage: Unobstructed 3D Silicon Canvas -->
+        <section id="viewportStage">
+            <div id="loading">Loading smolcpu silicon...</div>
+            <canvas id="glcanvas"></canvas>
+
+            <div id="logPanel" class="panel panel-floating">
+                <div class="panel-header">
+                    <span class="panel-title">System Log</span>
+                    <button id="close-logPanel" class="btn-close" aria-label="Close System Log"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+                </div>
+                <div class="panel-content">
+                    <pre id="logContainer"></pre>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <script type="module" src="web/main.js"></script>
+            <div id="helpPanel" class="panel panel-floating hidden">
+                <div class="panel-header">
+                    <span class="panel-title">Help &amp; Navigation</span>
+                    <button id="close-helpPanel" class="btn-close" aria-label="Close Help"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+                </div>
+                <div class="panel-flush">
+                    <div class="help-section">
+                        <div class="help-section-title">Camera Navigation</div>
+                        <ul class="help-list">
+                            <li><strong>Left Drag / Cmd + Swipe:</strong> Pan camera</li>
+                            <li><strong>Right Drag / Shift + Drag:</strong> Rotate camera</li>
+                            <li><strong>Scroll / Pinch / Middle Drag:</strong> Zoom in &amp; out</li>
+                        </ul>
+                    </div>
+                    <div class="help-section">
+                        <div class="help-section-title">Keyboard Shortcuts</div>
+                        <ul class="help-list">
+                            <li><kbd>Space</kbd> Step simulation one wave</li>
+                            <li><kbd>C</kbd> Toggle clock signal (<code>clk</code>)</li>
+                            <li><kbd>Cmd</kbd>+<kbd>Enter</kbd> Assemble &amp; Run in editor</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Dock: Controls and Circuit Monitor -->
+        <aside id="rightDock">
+            <section id="circuitMonitor" class="panel panel-docked">
+                <div class="panel-header">
+                    <span class="panel-title">Controls and Circuit Monitor</span>
+                    <button id="close-circuitMonitor" class="btn-close" aria-label="Close Circuit Monitor"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+                </div>
+                <div id="circuitControls" class="circuit-controls-active hidden">
+                    <div class="monitor-controls-group">
+                        <div class="flex flex-between flex-center mb-1">
+                            <label class="m-0">Speed</label>
+                            <span id="simSpeedLabel" class="sim-speed-val btn-inactive">READY</span>
+                        </div>
+                        <div class="flex flex-center flex-gap-med">
+                            <button id="btnPlayPause" class="btn-sm btn-play" aria-label="Run simulation"><svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 2.1v7.8a.5.5 0 0 0 .76.43l6.5-3.9a.5.5 0 0 0 0-.86l-6.5-3.9A.5.5 0 0 0 3 2.1z"/></svg></button>
+                            <input type="range" id="simSpeed" min="1" max="100" value="50" class="flex-1 m-0">
+                        </div>
+                    </div>
+                    <div class="monitor-controls-group">
+                        <div class="monitor-inline-controls">
+                            <button id="autoClockToggle" class="monitor-special-btn state-high">Auto Clock</button>
+                            <div id="monitorSpecialSignals"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel-flush">
+                    <details class="ui-collapsible no-top-border" open>
+                        <summary class="ui-collapsible-toggle"><span>Pins &amp; Signals</span></summary>
+                        <div id="circuitMonitorContent" class="circuit-pins-body">
+                            <div class="waiting-text">Waiting for netlist...</div>
+                        </div>
+                    </details>
+                    <details class="ui-collapsible" open>
+                        <summary class="ui-collapsible-toggle"><span>Layer Z-Range</span></summary>
+                        <div class="circuit-layer-section">
+                            <div class="dual-slider-container">
+                                <div class="dual-slider-track"></div>
+                                <div class="dual-slider-fill" id="layerRangeFill"></div>
+                                <input type="range" class="dual-slider-input" id="layerMinIdx" min="0" max="1" value="0">
+                                <input type="range" class="dual-slider-input" id="layerMaxIdx" min="0" max="1" value="1">
+                            </div>
+                            <div id="layerList" class="flex flex-wrap mt-2"></div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <script type="module" src="web/main.js?v=8"></script>
 </body>
 </html>

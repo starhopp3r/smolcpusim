@@ -1,6 +1,6 @@
 /**
- * Unified GDS Worker
- * Supports both streaming visualization (viewer.html) and benchmarking (bench.html).
+ * Unified GDS/OASIS & QSPI Pmod Simulation Worker
+ * Extracts and simulates the transistor-level netlist in WebAssembly.
  * Integrates brotli-dec-wasm for .gds.br support.
  */
 

@@ -1,6 +1,6 @@
 # smolcpu simulator
 
-**Live Demo:** [https://nikhilr.io/tiny_explorer/](https://nikhilr.io/tiny_explorer/)
+**Live Demo:** [https://nikhilr.io/smolcpusim/](https://nikhilr.io/smolcpusim/)
 
 Interactive transistor-level silicon simulator for **[smolcpu](https://github.com/starhopp3r/smolcpu)** (`tt_um_starhopp3r_smolcpu`, GF180MCU) wired to a simulated **[QSPI Pmod](https://github.com/mole99/qspi-pmod)** (Winbond W25Q128JVS Flash + 2× AP Memory APS6404L-3SQR PSRAM), with a built-in syntax-highlighted assembly IDE.
 

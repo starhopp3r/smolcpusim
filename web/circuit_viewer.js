@@ -297,6 +297,10 @@ export class CircuitViewer {
 
     setupEventHandlers() {
         window.addEventListener('resize', () => this.resize());
+        if (typeof ResizeObserver !== 'undefined') {
+            this._resizeObserver = new ResizeObserver(() => this.resize());
+            this._resizeObserver.observe(this.canvas.parentElement || this.canvas);
+        }
         
         this.canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -370,8 +374,15 @@ export class CircuitViewer {
 
     resize() {
         const dpr = window.devicePixelRatio || 1;
-        this.canvas.width = window.innerWidth * dpr;
-        this.canvas.height = window.innerHeight * dpr;
+        const rect = this.canvas.getBoundingClientRect();
+        const cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
+        const cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+        if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+            this.canvas.width = targetW;
+            this.canvas.height = targetH;
+        }
         this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
         this.updateBaseScale();
         this.requestFrame();
@@ -382,7 +393,8 @@ export class CircuitViewer {
         const width = this.bounds.maxX - this.bounds.minX;
         const height = this.bounds.maxY - this.bounds.minY;
         const viewAspect = this.canvas.width / Math.max(this.canvas.height, 1);
-        this.view.baseScale = (width / height > viewAspect) ? (1.0 / width) : (1.0 / height / viewAspect);
+        const fit = (width / height > viewAspect) ? (1.0 / width) : (1.0 / height / viewAspect);
+        this.view.baseScale = fit * 0.90;
     }
 
     _handleMove(dx, dy, isRotate) {
@@ -450,7 +462,7 @@ export class CircuitViewer {
         const gl = this.gl;
         if (!gl) return;
         
-        gl.clearColor(0.05, 0.05, 0.05, 1.0);
+        gl.clearColor(0.039, 0.039, 0.043, 0.0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         // View Matrix Calculation

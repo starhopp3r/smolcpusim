@@ -19,7 +19,34 @@ const on = (id, evt, fn) => {
 export function initViewerUI(viewer) {
     const loading = $('loading');
 
-    // MARK: Panel Management
+    // MARK: Panel & Dock Management
+    const syncDockContainers = () => {
+        const asmPanel = $('asmPanel');
+        const qspiPanel = $('qspiPanel');
+        const monitorPanel = $('circuitMonitor');
+        const leftDock = $('leftDock');
+        const rightDock = $('rightDock');
+        const leftSplitter = $('leftDockSplitter');
+
+        const asmVis = !!(asmPanel && !asmPanel.classList.contains('hidden'));
+        const qspiVis = !!(qspiPanel && !qspiPanel.classList.contains('hidden'));
+        const monVis = !!(monitorPanel && !monitorPanel.classList.contains('hidden'));
+
+        const bothLeft = asmVis && qspiVis;
+        if (leftDock) {
+            leftDock.classList.toggle('hidden', !asmVis && !qspiVis);
+            leftDock.classList.toggle('has-both', bothLeft);
+        }
+        if (leftSplitter) leftSplitter.classList.toggle('hidden', !bothLeft);
+        if (rightDock) rightDock.classList.toggle('hidden', !monVis);
+
+        // When only one left panel is shown, clear manual split sizing so it fills the dock
+        if (asmPanel && qspiPanel && !bothLeft) {
+            asmPanel.style.flex = '';
+            qspiPanel.style.flex = '';
+        }
+    };
+
     const updatePanel = (btnId, panelId, visible) => {
         const btn = $(btnId);
         const panel = $(panelId);
@@ -30,6 +57,7 @@ export function initViewerUI(viewer) {
             btn.classList.toggle('btn-active', visible);
             btn.classList.toggle('btn-inactive', !visible);
         }
+        syncDockContainers();
     };
 
     const togglePanel = (btnId, panelId, defaultVisible = true) => {
@@ -40,10 +68,10 @@ export function initViewerUI(viewer) {
     };
 
     togglePanel('toggleMonitorBtn', 'circuitMonitor', true);
-    togglePanel('toggleQspiBtn', 'qspiPanel', false); // Hide QSPI Pmod by default
-    togglePanel('toggleAsmBtn', 'asmPanel', false); // Hide Assembly panel by default
-    togglePanel('toggleLogBtn', 'logPanel', true);
-    togglePanel('toggleHelpBtn', 'helpPanel', false); // Help disabled by default
+    togglePanel('toggleQspiBtn', 'qspiPanel', false);
+    togglePanel('toggleAsmBtn', 'asmPanel', false);
+    togglePanel('toggleLogBtn', 'logPanel', false);
+    togglePanel('toggleHelpBtn', 'helpPanel', false);
 
     const forceShowPanel = (btnId, panelId) => updatePanel(btnId, panelId, true);
     const forceHidePanel = (btnId, panelId) => updatePanel(btnId, panelId, false);
@@ -55,20 +83,60 @@ export function initViewerUI(viewer) {
     on('close-logPanel', 'onclick', () => forceHidePanel('toggleLogBtn', 'logPanel'));
     on('close-helpPanel', 'onclick', () => forceHidePanel('toggleHelpBtn', 'helpPanel'));
 
-    // MARK: Panel Draggability
+    // MARK: Floating Panel Draggability & Dock Splitter
 
-    makeDraggable('circuitMonitor');
-    makeDraggable('qspiPanel');
-    makeDraggable('asmPanel');
     makeDraggable('logPanel');
     makeDraggable('helpPanel');
+
+    const leftDock = $('leftDock');
+    const leftSplitter = $('leftDockSplitter');
+    const asmPanelEl = $('asmPanel');
+    const qspiPanelEl = $('qspiPanel');
+    if (leftDock && leftSplitter && asmPanelEl && qspiPanelEl) {
+        let splitting = false;
+        leftSplitter.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            splitting = true;
+            leftSplitter.classList.add('dragging');
+            leftSplitter.setPointerCapture?.(e.pointerId);
+        });
+        leftSplitter.addEventListener('pointermove', (e) => {
+            if (!splitting) return;
+            const dockRect = leftDock.getBoundingClientRect();
+            const minH = 160;
+            const totalH = Math.max(minH * 2, dockRect.height - leftSplitter.offsetHeight);
+            const topH = Math.max(minH, Math.min(totalH - minH, e.clientY - dockRect.top));
+            const pct = (topH / totalH) * 100;
+            asmPanelEl.style.flex = `0 0 ${pct.toFixed(2)}%`;
+            qspiPanelEl.style.flex = `1 1 0%`;
+            // Keep code editor height clamped inside resized Assembly pane
+            const editorWrap = $('asmEditorWrap');
+            const flushBox = editorWrap?.closest('.panel-flush');
+            if (editorWrap && flushBox) {
+                const maxEditorH = Math.max(68, flushBox.clientHeight - 110);
+                if (editorWrap.offsetHeight > maxEditorH) {
+                    editorWrap.style.height = `${maxEditorH}px`;
+                }
+            }
+        });
+        const stopSplit = (e) => {
+            if (!splitting) return;
+            splitting = false;
+            leftSplitter.classList.remove('dragging');
+            try { leftSplitter.releasePointerCapture?.(e.pointerId); } catch (_) {}
+        };
+        leftSplitter.addEventListener('pointerup', stopSplit);
+        leftSplitter.addEventListener('pointercancel', stopSplit);
+    }
 
     // MARK: Engine Callbacks
     viewer.onLog = (msg) => {
         const logContainer = $('logContainer');
         if (!logContainer) return;
         logContainer.textContent += msg;
-        forceShowPanel('toggleLogBtn', 'logPanel');
+        if (/\bERROR\b/i.test(msg)) {
+            forceShowPanel('toggleLogBtn', 'logPanel');
+        }
         logContainer.parentElement.scrollTop = logContainer.parentElement.scrollHeight;
     };
 
@@ -77,7 +145,6 @@ export function initViewerUI(viewer) {
             loading.innerText = msg;
             loading.classList.remove('hidden');
         }
-        forceShowPanel('toggleLogBtn', 'logPanel');
     };
 
     let qspiUI = null;
@@ -85,18 +152,12 @@ export function initViewerUI(viewer) {
     viewer.onLoaded = () => {
         if (loading) loading.classList.add('hidden');
         rebuildLayerUI(viewer);
-        updateTreeListUI(viewer);
-        
+
         const monitor = document.getElementById('circuitMonitorContent');
-        if (monitor) monitor.innerHTML = ''; // Force a completely fresh layout on new GDS 
+        if (monitor) monitor.innerHTML = ''; // Force a completely fresh layout on new GDS
         buildCircuitMonitorUI(viewer);
         updateCircuitMonitorState(viewer);
         qspiUI?.onLoaded?.();
-        
-        // Auto-hide System Log 2 seconds after circuit is fully loaded and shown
-        setTimeout(() => {
-            forceHidePanel('toggleLogBtn', 'logPanel');
-        }, 2000);
     };
 
     // Initialize sub-controllers
@@ -104,6 +165,7 @@ export function initViewerUI(viewer) {
     qspiUI = initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simStore });
     bindLayerControls(viewer);
     bindKeyboardHotkeys(viewer);
+    bindGlobalTooltips();
     viewer.onUpdateCircuit = (wireData) => {
         updateCircuitMonitorState(viewer, wireData);
     };
@@ -213,11 +275,20 @@ export function bindSimulationControls(viewer) {
         viewer.setSimConfig(0, Store.get().autoClock);
     }
 
+    const PLAY_SVG = '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 2.1v7.8a.5.5 0 0 0 .76.43l6.5-3.9a.5.5 0 0 0 0-.86l-6.5-3.9A.5.5 0 0 0 3 2.1z"/></svg>';
+    const PAUSE_SVG = '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx="0.7"/><rect x="6.9" y="2" width="2.6" height="8" rx="0.7"/></svg>';
+    const syncSliderFill = (speed) => {
+        if (!simSpeed) return;
+        const pct = Math.max(0, Math.min(100, ((speed - 1) / 99) * 100));
+        simSpeed.style.setProperty('--slider-pct', `${pct.toFixed(1)}%`);
+    };
+
     // 2. Declarative DOM Bindings
     Store.bind('isPaused', (paused) => {
         const btn = $('btnPlayPause');
         if (btn) {
-            btn.innerText = paused ? '▶' : '⏸';
+            btn.innerHTML = paused ? PLAY_SVG : PAUSE_SVG;
+            btn.setAttribute('aria-label', paused ? 'Run simulation' : 'Pause simulation');
             btn.className = `btn-sm btn-play ${paused ? 'btn-success' : 'btn-active'}`;
         }
         const label = $('simSpeedLabel');
@@ -232,6 +303,7 @@ export function bindSimulationControls(viewer) {
         if (simSpeed && parseInt(simSpeed.value, 10) !== speed) {
             simSpeed.value = String(speed);
         }
+        syncSliderFill(speed);
         const label = $('simSpeedLabel');
         if (label && !Store.get().isPaused) {
             label.innerText = speed === 100 ? 'MAX' : `${speed}%`;
@@ -336,25 +408,23 @@ export function bindTreeInspectorUI(viewer) {
 
 export function bindKeyboardHotkeys(viewer) {
     window.addEventListener('keydown', (e) => {
-        // Don't trigger hotkeys if the user is typing in a field
+        // Don't hijack typing, dropdown menus, or native button/summary activation
+        const tag = e.target?.tagName;
+        const role = e.target?.getAttribute?.('role');
         if (
-            e.target.tagName === 'INPUT' ||
-            e.target.tagName === 'SELECT' ||
-            e.target.tagName === 'TEXTAREA' ||
-            e.target.isContentEditable
+            tag === 'INPUT' ||
+            tag === 'SELECT' ||
+            tag === 'TEXTAREA' ||
+            tag === 'BUTTON' ||
+            tag === 'SUMMARY' ||
+            role === 'combobox' ||
+            role === 'option' ||
+            role === 'listbox' ||
+            e.target?.closest?.('[role="listbox"]') ||
+            e.target?.isContentEditable
         ) return;
 
-        const treeSelect = document.getElementById('treeSelect');
-        const btnPlayAnim = document.getElementById('btnPlayAnim');
-
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            const dir = e.key === 'ArrowDown' ? 1 : -1;
-            if (treeSelect && treeSelect.options.length > 0) {
-                e.preventDefault();
-                treeSelect.selectedIndex = Math.max(0, Math.min(treeSelect.selectedIndex + dir, treeSelect.options.length - 1));
-                syncTreeSelection(viewer);
-            }
-        }
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
 
         if (e.key.toLowerCase() === 'c') {
             const clkWire = viewer.wireNames.find(w => /^clk$/i.test(w.name));
@@ -366,10 +436,76 @@ export function bindKeyboardHotkeys(viewer) {
             e.preventDefault();
             viewer.stepCircuit();
         }
-        if (e.key.toLowerCase() === 'p') {
-            if (btnPlayAnim) btnPlayAnim.click();
+    });
+}
+
+function bindGlobalTooltips() {
+    const tt = $('tooltip');
+    if (!tt || document._globalTooltipsBound) return;
+    document._globalTooltipsBound = true;
+
+    let activeEl = null;
+
+    const hide = () => {
+        activeEl = null;
+        tt.style.display = 'none';
+    };
+
+    const showFor = (el) => {
+        const text = el?.getAttribute?.('data-tooltip');
+        if (!text) {
+            hide();
+            return;
+        }
+        // Never overlap an open custom dropdown menu
+        if (el.classList?.contains('is-open')) {
+            hide();
+            return;
+        }
+        activeEl = el;
+        tt.textContent = text;
+        tt.style.display = 'block';
+        const rect = el.getBoundingClientRect();
+        let left = rect.left + rect.width / 2 - tt.offsetWidth / 2;
+        let top = rect.top - tt.offsetHeight - 8;
+        if (top < 6) top = rect.bottom + 8;
+        left = Math.max(6, Math.min(window.innerWidth - tt.offsetWidth - 6, left));
+        tt.style.left = `${Math.round(left)}px`;
+        tt.style.top = `${Math.round(top)}px`;
+    };
+
+    document.addEventListener('mouseover', (e) => {
+        const target = e.target?.closest?.('[data-tooltip]');
+        if (!target) {
+            if (activeEl) hide();
+            return;
+        }
+        if (target !== activeEl) showFor(target);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+        if (!activeEl) return;
+        const next = e.relatedTarget?.closest?.('[data-tooltip]');
+        if (next !== activeEl) {
+            if (next) showFor(next);
+            else hide();
         }
     });
+
+    document.addEventListener('pointerdown', hide, true);
+    window.addEventListener('scroll', (e) => {
+        if (!activeEl) return;
+        const target = e.target;
+        if (
+            target === window ||
+            target === document ||
+            target === document.documentElement ||
+            (target instanceof Node && target.contains(activeEl))
+        ) {
+            hide();
+        }
+    }, true);
+    window.addEventListener('blur', hide);
 }
 
 // MARK: - Tree Hierarchy UI
@@ -617,33 +753,17 @@ function buildCircuitMonitorUI(viewer) {
         else detailsHtml += gridHtml;
     });
 
-    monitor.innerHTML = importantHtml + (hiddenCount > 0 ? `<details><summary>${hiddenCount} hidden signals...</summary>${detailsHtml}</details>` : '');
+    monitor.innerHTML = importantHtml + (hiddenCount > 0 ? `<details class="ui-collapsible"><summary class="ui-collapsible-toggle"><span>${hiddenCount} hidden signals</span></summary><div class="circuit-pins-body">${detailsHtml}</div></details>` : '');
 
-    // Event Delegation instead of 50 bound handlers
+    // Event Delegation instead of 50 bound handlers (tooltips handled globally)
     const setupHandlers = (container) => {
         container.onclick = (e) => {
             const wireId = e.target.getAttribute('data-wire-id');
-            if (wireId) viewer.toggleWire(parseInt(wireId));
-        };
-
-        container.onmouseover = (e) => {
-            const text = e.target.getAttribute('data-tooltip');
-            const tt = $('tooltip');
-            if (text && tt) {
-                tt.innerText = text;
-                tt.style.display = 'block';
-                const rect = e.target.getBoundingClientRect();
-                tt.style.left = (rect.left + rect.width/2 - tt.offsetWidth/2) + 'px';
-                tt.style.top = (rect.top - tt.offsetHeight - 8) + 'px';
-                const ttRect = tt.getBoundingClientRect();
-                if (ttRect.left < 5) tt.style.left = '5px';
-                if (ttRect.right > window.innerWidth - 5) tt.style.left = (window.innerWidth - ttRect.width - 5) + 'px';
+            if (wireId) {
+                const tt = $('tooltip');
+                if (tt) tt.style.display = 'none';
+                viewer.toggleWire(parseInt(wireId));
             }
-        };
-
-        container.onmouseout = () => {
-            const tt = $('tooltip');
-            if (tt) tt.style.display = 'none';
         };
     };
 

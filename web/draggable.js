@@ -1,4 +1,4 @@
-let highestZIndex = 100;
+let highestZIndex = 200;
 
 export const bringToFront = (panel) => {
     highestZIndex++;
@@ -8,22 +8,30 @@ export const bringToFront = (panel) => {
 export const makeDraggable = (panelId) => {
     const panel = typeof panelId === 'string' ? document.getElementById(panelId) : panelId;
     if (!panel) return;
-    
+
     panel.addEventListener('mousedown', () => bringToFront(panel));
 
     const header = panel.querySelector('.panel-header');
     if (!header) return;
 
     let isDragging = false;
-    let startX, startY;
-    let currentX, currentY;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+    let boundsWidth = 0;
+    let boundsHeight = 0;
 
     const onMouseMove = (e) => {
         if (!isDragging) return;
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
-        panel.style.left = (currentX + dx) + 'px';
-        panel.style.top = (currentY + dy) + 'px';
+        const maxLeft = Math.max(0, boundsWidth - panel.offsetWidth);
+        const maxTop = Math.max(0, boundsHeight - panel.offsetHeight);
+        const nextLeft = Math.max(0, Math.min(maxLeft, originLeft + dx));
+        const nextTop = Math.max(0, Math.min(maxTop, originTop + dy));
+        panel.style.left = `${Math.round(nextLeft)}px`;
+        panel.style.top = `${Math.round(nextTop)}px`;
     };
 
     const onMouseUp = () => {
@@ -32,27 +40,51 @@ export const makeDraggable = (panelId) => {
         document.removeEventListener('mouseup', onMouseUp);
     };
 
+    let hasCustomPos = false;
+
+    const clampIntoParent = () => {
+        if (!hasCustomPos || panel.classList.contains('hidden')) return;
+        const parent = panel.offsetParent || document.body;
+        const maxLeft = Math.max(0, (parent.clientWidth || window.innerWidth) - panel.offsetWidth);
+        const maxTop = Math.max(0, (parent.clientHeight || window.innerHeight) - panel.offsetHeight);
+        const curLeft = parseFloat(panel.style.left) || 0;
+        const curTop = parseFloat(panel.style.top) || 0;
+        panel.style.left = `${Math.round(Math.max(0, Math.min(maxLeft, curLeft)))}px`;
+        panel.style.top = `${Math.round(Math.max(0, Math.min(maxTop, curTop)))}px`;
+    };
+
+    window.addEventListener('resize', clampIntoParent);
+    if (typeof ResizeObserver !== 'undefined' && panel.parentElement) {
+        const ro = new ResizeObserver(clampIntoParent);
+        ro.observe(panel.parentElement);
+    }
+
     header.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return; // Only left click
+        if (e.button !== 0) return;
+        // Never hijack clicks on buttons, selects, inputs, or links inside the header
+        if (e.target.closest('button, select, input, a')) return;
+
         isDragging = true;
-        
+        hasCustomPos = true;
+        bringToFront(panel);
+
+        const parent = panel.offsetParent || document.body;
+        const parentRect = parent.getBoundingClientRect();
         const rect = panel.getBoundingClientRect();
-        
-        // Clear right/bottom CSS constraints if set, replacing with explicit left/top
-        if (panel.style.right !== '' || !panel.style.left) {
-            panel.style.left = rect.left + 'px';
-            panel.style.right = 'auto';
-        }
-        if (panel.style.bottom !== '' || !panel.style.top) {
-            panel.style.top = rect.top + 'px';
-            panel.style.bottom = 'auto';
-        }
-        
-        currentX = parseFloat(panel.style.left) || rect.left;
-        currentY = parseFloat(panel.style.top) || rect.top;
+
+        originLeft = rect.left - parentRect.left;
+        originTop = rect.top - parentRect.top;
+        boundsWidth = parent.clientWidth || window.innerWidth;
+        boundsHeight = parent.clientHeight || window.innerHeight;
+
+        panel.style.left = `${Math.round(originLeft)}px`;
+        panel.style.top = `${Math.round(originTop)}px`;
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+
         startX = e.clientX;
         startY = e.clientY;
-        
+
         document.addEventListener('mousemove', onMouseMove);
         document.addEventListener('mouseup', onMouseUp);
         e.preventDefault();

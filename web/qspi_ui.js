@@ -1,4 +1,5 @@
 import { assemble, disassembleWord, AssemblyError, PRESET_PROGRAMS } from './smolcpu_asm.js';
+import { createCustomSelect } from './custom_select.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -53,6 +54,9 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
     let lastHaltBit = -1;
     let lastEnabledState = null;
     let lastActiveChip = null;
+    let lastActiveDevKey = null;
+    let lastActiveDevTime = 0;
+    let prevBusTotals = { flash: 0, ramA: 0, ramB: 0 };
     let lastCycleCount = -1;
     let lastViolationText = null;
     let lastStatsSig = '';
@@ -139,7 +143,7 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         for (let b = 7; b >= 0; b--) {
             const dot = document.createElement('span');
             dot.className = 'qspi-led';
-            dot.title = `uo_out[${b}]`;
+            dot.dataset.tooltip = `uo_out[${b}]`;
             leds.appendChild(dot);
             uoLedEls[b] = dot;
         }
@@ -156,7 +160,7 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         for (const def of PMOD_PINS) {
             const card = document.createElement('div');
             card.className = 'qspi-pin state-low';
-            card.title = `${def.pmod}: ${def.name} / ${def.sub} (uio[${def.bit}])`;
+            card.dataset.tooltip = `${def.pmod}: ${def.name} / ${def.sub} (uio[${def.bit}])`;
 
             const numEl = document.createElement('span');
             numEl.className = 'qspi-pin-num';
@@ -189,13 +193,18 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
                 cutBtn = document.createElement('button');
                 cutBtn.className = 'qspi-cut-btn';
                 cutBtn.textContent = 'ON';
-                cutBtn.title = `Cut-trace PCB jumper for ${def.name} (${def.sub})`;
+                cutBtn.dataset.tooltip = `Cut-trace PCB jumper for ${def.name} (${def.sub})`;
                 cutBtn.addEventListener('click', () => {
                     const prev = lastQspi?.csCut || { flash: false, ramA: false, ramB: false };
                     const nextCut = { ...prev, [def.csKey]: !prev[def.csKey] };
                     viewer.setQspiConfig?.({ csCut: nextCut });
                 });
                 card.appendChild(cutBtn);
+            } else {
+                const foot = document.createElement('span');
+                foot.className = 'qspi-pin-foot';
+                foot.textContent = def.pmod;
+                card.appendChild(foot);
             }
 
             pinStrip.appendChild(card);
@@ -211,21 +220,36 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
     }
 
     // 3. RAM Page Selectors & Interactive 16x16 Hex Grids
-    function populatePageSelect(selectEl) {
-        if (!selectEl) return;
-        const frag = document.createDocumentFragment();
-        for (let page = 0; page < 0x10000; page += 0x100) {
-            const opt = document.createElement('option');
-            opt.value = String(page);
-            opt.textContent = `0x${hex4(page)}`;
-            frag.appendChild(opt);
-        }
-        selectEl.innerHTML = '';
-        selectEl.appendChild(frag);
+    const ramPageOptions = [];
+    for (let page = 0; page < 0x10000; page += 0x100) {
+        ramPageOptions.push({ value: String(page), label: `0x${hex4(page)}` });
     }
 
-    populatePageSelect($('qspiRamAPageSelect'));
-    populatePageSelect($('qspiRamBPageSelect'));
+    createCustomSelect($('qspiRamAPageSelect'), {
+        options: ramPageOptions,
+        value: '0',
+        menuClass: 'ui-select-menu-mono',
+        minMenuWidth: 102,
+        maxMenuHeight: 224,
+        ariaLabel: 'Select RAM A page',
+        onChange: (val) => {
+            ramAPage = parseInt(val, 10) || 0;
+            viewer.setQspiConfig?.({ ramAPage });
+        },
+    });
+
+    createCustomSelect($('qspiRamBPageSelect'), {
+        options: ramPageOptions,
+        value: '0',
+        menuClass: 'ui-select-menu-mono',
+        minMenuWidth: 102,
+        maxMenuHeight: 224,
+        ariaLabel: 'Select RAM B page',
+        onChange: (val) => {
+            ramBPage = parseInt(val, 10) || 0;
+            viewer.setQspiConfig?.({ ramBPage });
+        },
+    });
 
     function createHexGrid(container, { editable = false, device = null, getPage = () => 0 } = {}) {
         const grid = {
@@ -261,7 +285,7 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
                         cell.dataset.offset = String(offset);
 
                         if (editable) {
-                            cell.title = `Click to edit ${device} byte`;
+                            cell.dataset.tooltip = `Click to edit ${device} byte`;
                             cell.addEventListener('click', () => startInlineRamEdit(this, device, getPage, offset));
                         }
 
@@ -381,18 +405,6 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
     $('btnQspiClearRamA')?.addEventListener('click', () => viewer.clearQspiRam?.('ramA'));
     $('btnQspiClearRamB')?.addEventListener('click', () => viewer.clearQspiRam?.('ramB'));
 
-    $('qspiRamAPageSelect')?.addEventListener('change', (e) => {
-        ramAPage = parseInt(e.target.value, 10) || 0;
-        viewer.setQspiConfig?.({ ramAPage });
-        if (lastQspi) renderRamGrid('ramA', lastQspi);
-    });
-
-    $('qspiRamBPageSelect')?.addEventListener('change', (e) => {
-        ramBPage = parseInt(e.target.value, 10) || 0;
-        viewer.setQspiConfig?.({ ramBPage });
-        if (lastQspi) renderRamGrid('ramB', lastQspi);
-    });
-
     // Load .bin into Flash
     const flashFileInput = $('qspiFlashFileInput');
     $('btnQspiLoadBin')?.addEventListener('click', () => flashFileInput?.click());
@@ -402,6 +414,9 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         try {
             const buf = await file.arrayBuffer();
             const bytes = new Uint8Array(buf);
+            lastActiveDevKey = null;
+            lastActiveDevTime = 0;
+            prevBusTotals = { flash: 0, ramA: 0, ramB: 0 };
             viewer.setQspiConfig?.({ enabled: true });
             viewer.loadQspiFlash?.(bytes, { clearRam: false, resetCpu: true });
             setEnableButtonUI(true);
@@ -470,8 +485,8 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
                 ? Array.from(tx.bytes).slice(0, 6).map(hex2).join(' ') + (tx.bytes.length > 6 ? '…' : '')
                 : '—';
             const decodedStr = tx.decoded
-                ? `${escapeHtml(tx.decoded)}${tx.isContinuation ? ' <span style="color:var(--accent-green);">[pair]</span>' : ''}`
-                : (tx.isContinuation ? '<span style="color:var(--accent-green);">[pair]</span>' : '');
+                ? `${escapeHtml(tx.decoded)}${tx.isContinuation ? ' <span class="tx-pair-tag">[pair]</span>' : ''}`
+                : (tx.isContinuation ? '<span class="tx-pair-tag">[pair]</span>' : '');
 
             rowsHtml.push(
                 `<tr class="${devClass}${contClass}">` +
@@ -597,13 +612,20 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
             if (nextRow) {
                 nextRow.classList.add('asm-row-active');
                 const wrap = $('asmListing');
-                if (wrap && !wrap.closest('.panel')?.classList.contains('hidden')) {
-                    const rowTop = nextRow.offsetTop;
-                    const rowBottom = rowTop + nextRow.offsetHeight;
-                    const viewTop = wrap.scrollTop;
-                    const viewBottom = viewTop + wrap.clientHeight;
-                    if (rowTop < viewTop + 20 || rowBottom > viewBottom) {
-                        wrap.scrollTop = Math.max(0, rowTop - wrap.clientHeight / 2 + nextRow.offsetHeight / 2);
+                if (wrap && !wrap.closest('.panel')?.classList.contains('hidden') && !wrap.matches(':hover')) {
+                    const thead = wrap.querySelector('thead');
+                    const stickyH = thead ? thead.offsetHeight : 0;
+                    const wrapRect = wrap.getBoundingClientRect();
+                    const rowRect = nextRow.getBoundingClientRect();
+                    const relTop = rowRect.top - wrapRect.top;
+                    const relBottom = rowRect.bottom - wrapRect.top;
+                    if (relTop < stickyH + 2 || relBottom > wrap.clientHeight - 2) {
+                        const targetScroll =
+                            wrap.scrollTop +
+                            relTop -
+                            stickyH -
+                            Math.max(0, (wrap.clientHeight - stickyH - rowRect.height) / 2);
+                        wrap.scrollTop = Math.max(0, Math.round(targetScroll));
                     }
                 }
             }
@@ -617,16 +639,49 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         // Enable button
         setEnableButtonUI(!!qspi.enabled);
 
-        // Active chip badge
-        const chipKey = qspi.lastViolation ? 'violation' : (qspi.activeDevice || 'idle');
+        // Active chip badge (peak-hold during continuous run to prevent 4-cycle gap flicker at MAX clock)
+        const nowMs = performance.now();
+        const st = qspi.stats || {};
+        const curFlash = st.flashReads ?? 0;
+        const curRamA = (st.ramAReads ?? 0) + (st.ramAWrites ?? 0);
+        const curRamB = (st.ramBReads ?? 0) + (st.ramBWrites ?? 0);
+
+        const isRunning = !!(simStore && !simStore.get().isPaused);
+        let rawChip = qspi.lastViolation ? 'violation' : (qspi.activeDevice || 'idle');
+
+        if (rawChip === 'violation') {
+            lastActiveDevKey = null;
+        } else if (isRunning) {
+            let activeNow = qspi.activeDevice || null;
+            if (!activeNow) {
+                if (curRamA > prevBusTotals.ramA) activeNow = 'ramA';
+                else if (curRamB > prevBusTotals.ramB) activeNow = 'ramB';
+                else if (curFlash > prevBusTotals.flash) activeNow = 'flash';
+            }
+            if (activeNow) {
+                lastActiveDevKey = activeNow;
+                lastActiveDevTime = nowMs;
+                rawChip = activeNow;
+            } else if (lastActiveDevKey && (nowMs - lastActiveDevTime) < 220) {
+                rawChip = lastActiveDevKey;
+            } else {
+                lastActiveDevKey = null;
+                rawChip = 'idle';
+            }
+        } else {
+            lastActiveDevKey = null;
+        }
+        prevBusTotals = { flash: curFlash, ramA: curRamA, ramB: curRamB };
+
+        const chipKey = rawChip;
         if (chipKey !== lastActiveChip) {
             lastActiveChip = chipKey;
             const badge = $('qspiActiveChip');
             if (badge) {
                 const labelMap = {
-                    flash: 'FLASH (W25Q128)',
-                    ramA: 'RAM A (APS6404L)',
-                    ramB: 'RAM B (APS6404L)',
+                    flash: 'FLASH · W25Q128',
+                    ramA: 'RAM A · APS6404L',
+                    ramB: 'RAM B · APS6404L',
                     violation: 'CS VIOLATION',
                     idle: 'IDLE',
                 };
@@ -765,8 +820,8 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
             renderActiveTab(qspi, false);
         }
 
-        // Live active PC highlight in Assembly listing
-        updateActivePcHighlight(qspi.lastFetchedPc ?? null);
+        // Live active PC highlight in Assembly listing (only when editor matches flashed program)
+        updateActivePcHighlight(isFlashed ? (qspi.lastFetchedPc ?? null) : null);
     }
 
     // MARK: - smolcpu Assembly Panel
@@ -913,7 +968,7 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         }
         listingBody.appendChild(frag);
 
-        if (lastQspi && lastQspi.lastFetchedPc != null) {
+        if (isFlashed && lastQspi && lastQspi.lastFetchedPc != null) {
             updateActivePcHighlight(lastQspi.lastFetchedPc);
         }
     }
@@ -926,6 +981,9 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
             renderAsmListing(result.lines);
 
             if (flash) {
+                lastActiveDevKey = null;
+                lastActiveDevTime = 0;
+                prevBusTotals = { flash: 0, ramA: 0, ramB: 0 };
                 viewer.setQspiConfig?.({ enabled: true });
                 viewer.loadQspiFlash?.(result.bytes, { clearRam: true, resetCpu: true });
                 setEnableButtonUI(true);
@@ -953,33 +1011,46 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         }
     }
 
-    // Populate Presets
+    // Populate Presets (Custom Carbon Graphite Dropdown)
     if (presetSelect && Array.isArray(PRESET_PROGRAMS)) {
-        presetSelect.innerHTML = '';
-        for (const prog of PRESET_PROGRAMS) {
-            const opt = document.createElement('option');
-            opt.value = prog.id;
-            opt.textContent = prog.name;
-            if (prog.description) opt.title = prog.description;
-            presetSelect.appendChild(opt);
-        }
-
         const defaultProg = PRESET_PROGRAMS.find((p) => p.id === 'counter_fast') || PRESET_PROGRAMS[0];
+        const presetOptions = PRESET_PROGRAMS.map((prog) => ({
+            value: prog.id,
+            label: prog.name,
+        }));
+
+        createCustomSelect(presetSelect, {
+            options: presetOptions,
+            value: defaultProg?.id ?? null,
+            align: 'right',
+            minMenuWidth: 236,
+            maxMenuHeight: 280,
+            ariaLabel: 'Load preset program',
+            onChange: (progId) => {
+                const prog = PRESET_PROGRAMS.find((p) => p.id === progId);
+                if (!prog || !editor) return;
+                editor.value = prog.code;
+                editor.scrollTop = 0;
+                editor.scrollLeft = 0;
+                if (lineNumbers) lineNumbers.scrollTop = 0;
+                if (highlightEl) {
+                    highlightEl.scrollTop = 0;
+                    highlightEl.scrollLeft = 0;
+                }
+                const wrap = $('asmListing');
+                if (wrap) wrap.scrollTop = 0;
+                isFlashed = false;
+                updateActivePcHighlight(null);
+                updateLineNumbers();
+                assembleCurrent({ flash: false, run: false });
+            },
+        });
+
         if (defaultProg && editor) {
-            presetSelect.value = defaultProg.id;
             editor.value = defaultProg.code;
             updateLineNumbers();
             assembleCurrent({ flash: false, run: false });
         }
-
-        presetSelect.addEventListener('change', () => {
-            const prog = PRESET_PROGRAMS.find((p) => p.id === presetSelect.value);
-            if (!prog || !editor) return;
-            editor.value = prog.code;
-            isFlashed = false;
-            updateLineNumbers();
-            assembleCurrent({ flash: false, run: false });
-        });
     }
 
     // Editor events
@@ -995,6 +1066,7 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
 
         editor.addEventListener('input', () => {
             isFlashed = false;
+            updateActivePcHighlight(null);
             updateLineNumbers();
             clearTimeout(editDebounceTimer);
             editDebounceTimer = setTimeout(() => {
@@ -1043,7 +1115,9 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
 
         resizeHandle.addEventListener('pointermove', (e) => {
             if (!dragging) return;
-            const nextH = Math.max(68, Math.min(460, Math.round(startH + (e.clientY - startY))));
+            const flushBox = editorWrap.closest('.panel-flush');
+            const dynMax = flushBox ? Math.max(120, flushBox.clientHeight - 110) : 460;
+            const nextH = Math.max(68, Math.min(dynMax, Math.round(startH + (e.clientY - startY))));
             editorWrap.style.height = `${nextH}px`;
             if (lineNumbers && editor) lineNumbers.scrollTop = editor.scrollTop;
             if (highlightEl && editor) {
@@ -1060,6 +1134,20 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
         };
         resizeHandle.addEventListener('pointerup', stopResize);
         resizeHandle.addEventListener('pointercancel', stopResize);
+
+        const clampEditorHeight = () => {
+            const flushBox = editorWrap.closest('.panel-flush');
+            if (!flushBox) return;
+            const isaDetails = flushBox.querySelector('details.ui-collapsible');
+            const isaExtra = isaDetails && isaDetails.open ? 156 : 0;
+            const maxH = Math.max(68, flushBox.clientHeight - 110 - isaExtra);
+            if (editorWrap.offsetHeight > maxH) {
+                editorWrap.style.height = `${maxH}px`;
+            }
+        };
+
+        window.addEventListener('resize', clampEditorHeight);
+        editorWrap.closest('.panel-flush')?.querySelector('details.ui-collapsible')?.addEventListener('toggle', clampEditorHeight);
     }
 
     // Action Bar buttons
@@ -1069,27 +1157,41 @@ export function initQspiAndAsmUI(viewer, { forceShowPanel, forceHidePanel, simSt
 
     $('btnAsmFlash')?.addEventListener('click', () => {
         if (simStore) simStore.set({ isPaused: true });
+        lastActiveDevKey = null;
+        lastActiveDevTime = 0;
         assembleCurrent({ flash: true, run: false });
     });
 
     $('btnAsmStepInst')?.addEventListener('click', () => {
+        if (simStore) simStore.set({ isPaused: true });
+        lastActiveDevKey = null;
+        lastActiveDevTime = 0;
         if (!isFlashed) {
             const ok = assembleCurrent({ flash: true, run: false });
             if (!ok) return;
         }
-        if (simStore) simStore.set({ isPaused: true });
         ensureStateMixVisible();
         viewer.stepInstruction?.();
     });
 
     $('btnAsmStepClk')?.addEventListener('click', () => {
         if (simStore) simStore.set({ isPaused: true });
+        lastActiveDevKey = null;
+        lastActiveDevTime = 0;
         ensureStateMixVisible();
         viewer.stepCycles?.(10);
     });
 
     $('btnAsmReset')?.addEventListener('click', () => {
+        lastActiveDevKey = null;
+        lastActiveDevTime = 0;
+        prevBusTotals = { flash: 0, ramA: 0, ramB: 0 };
         viewer.resetCpu?.({ clearRam: false });
+        if (isFlashed && lastAssembled && !statusEl?.classList.contains('err')) {
+            const running = !!(simStore && !simStore.get().isPaused);
+            const suffix = running ? ' — Running' : ' — Reset';
+            setAsmStatus(`OK: ${lastAssembled.words.length} word${lastAssembled.words.length === 1 ? '' : 's'} (${lastAssembled.bytes.length} B)${suffix}`, 'ok');
+        }
     });
 
     // When QSPI panel is toggled open, immediately refresh its active tab
